@@ -1,171 +1,53 @@
-document.addEventListener("DOMContentLoaded", () => {
-    
-    // --- 1. تأثير دخول الصفحة الرئيسي بـ GSAP ---
-    const tl = gsap.timeline({
-        defaults: { ease: "power4.out" }
-    });
 
-    tl.to(".badge", { opacity: 1, y: 0, duration: 1, delay: 0.2 })
-      .to(".title", { opacity: 1, y: 0, duration: 1.2 }, "-=0.7")
-      .to(".description", { opacity: 1, y: 0, duration: 1 }, "-=0.8")
-      .to(".actions", { opacity: 1, y: 0, duration: 1 }, "-=0.7");
-
-
-    // --- 2. تأثير الخلفية ثلاثية الأبعاد (Three.js Background) ---
-    const canvas = document.getElementById('bgCanvas');
-    if (canvas) {
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-        const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
-        
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-        const particlesGeometry = new THREE.BufferGeometry();
-        const particlesCount = 180;
-        const posArray = new Float32Array(particlesCount * 3);
-
-        for(let i = 0; i < particlesCount * 3; i++) {
-            posArray[i] = (Math.random() - 0.5) * 15;
-        }
-
-        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-        
-        const particlesMaterial = new THREE.PointsMaterial({
-            size: 0.03,
-            color: 0xd97706,
-            transparent: true,
-            opacity: 0.4
-        });
-
-        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
-        scene.add(particlesMesh);
-        camera.position.z = 5;
-
-        let mouseX = 0;
-        let mouseY = 0;
-        window.addEventListener('mousemove', (event) => {
-            mouseX = event.clientX / window.innerWidth - 0.5;
-            mouseY = event.clientY / window.innerHeight - 0.5;
-        });
-
-        function animate() {
-            requestAnimationFrame(animate);
-            particlesMesh.rotation.y += 0.001 + mouseX * 0.03;
-            particlesMesh.rotation.x += 0.001 + mouseY * 0.03;
-            renderer.render(scene, camera);
-        }
-        animate();
-
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-    }
-
-
-    // --- 3. إدارة وضع الدارك مود (Dark / Light Mode Toggle) ---
-    const themeToggleBtn = document.getElementById('themeToggle');
-    const themeIcon = document.getElementById('themeIcon');
-    
-    themeToggleBtn.addEventListener('click', () => {
-        document.body.classList.toggle('dark-mode');
-        if(document.body.classList.contains('dark-mode')) {
-            themeIcon.textContent = '☀️';
-        } else {
-            themeIcon.textContent = '🌙';
-        }
-    });
-
-
-    // --- 4. نظام مستكشف القهوة والبطاقات الذكية ---
-    const choiceCards = document.querySelectorAll('.choice-card');
-    const resultModal = document.getElementById('resultModal');
-    const closeModal = document.getElementById('closeModal');
-    const recipientDisplay = document.getElementById('recipientDisplay');
-    const resultTitle = document.getElementById('resultTitle');
-    const resultDesc = document.getElementById('resultDesc');
-    const specRoast = document.getElementById('specRoast');
-    const specProcess = document.getElementById('specProcess');
-    const friendNameInput = document.getElementById('friendName');
-    
-    const addToCartBtn = document.getElementById('addToCartBtn');
-    const dynamicCart = document.getElementById('dynamicCart');
-    const cartItemName = document.getElementById('cartItemName');
-    const cartItemPrice = document.getElementById('cartItemPrice');
-
-    const recommendations = {
-        fruity: {
-            title: "إثيوبيا جيديو (مغسولة)",
-            desc: "تتميز بإيحاءات واضحة للياسمين والخوخ، وقوام شايّ ناعم يناسب محبي القهوة المقطرة.",
-            roast: "التحميص: خفيف (Light)",
-            process: "المعالجة: مغسولة",
-            price: "85 ر.س"
-        },
-        chocolate: {
-            title: "البرازيل سيرادو (مجففة)",
-            desc: "تتميز بحلاوة عالية وإيحاء الشوكولاتة الداكنة والمكسرات المحمصة، قوام ممتلئ وثقيل.",
-            roast: "التحميص: متوسط (Medium)",
-            process: "المعالجة: مجففة",
-            price: "72 ر.س"
-        },
-        balanced: {
-            title: "كولومبيا هويلا (موسمي فاخر)",
-            desc: "التوازن المثالي بين الفاكهة والحلاوة، تعطي إسبيريسو استثنائياً ومشروبات حليب غنية.",
-            roast: "التحميص: متوسط مائل للداكن",
-            process: "المعالجة: تخمر لا هوائي",
-            price: "90 ر.س"
-        }
-    };
-
-    let currentSelectedCoffee = null;
-
-    choiceCards.forEach(card => {
-        card.addEventListener('click', () => {
-            const pref = card.getAttribute('data-pref');
-            const data = recommendations[pref];
-            currentSelectedCoffee = data;
-
-            let enteredName = friendNameInput.value.trim();
-            if(!enteredName) {
-                enteredName = "الضيف الكريم";
-            }
-
-            recipientDisplay.textContent = `مخصص لـ: ${enteredName}`;
-            resultTitle.textContent = data.title;
-            resultDesc.textContent = data.desc;
-            specRoast.textContent = data.roast;
-            specProcess.textContent = data.process;
-
-            resultModal.style.display = 'flex';
-            gsap.fromTo('.modal-content', 
-                { scale: 0.8, opacity: 0, y: 30 }, 
-                { scale: 1, opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }
-            );
-        });
-    });
-
-    closeModal.addEventListener('click', () => {
-        gsap.to('.modal-content', {
-            scale: 0.8, opacity: 0, y: 30, duration: 0.3, ease: "power2.in",
-            onComplete: () => {
-                resultModal.style.display = 'none';
-            }
-        });
-    });
-
-    // --- 5. السلة الديناميكية الذكية ---
-    addToCartBtn.addEventListener('click', () => {
-        if(currentSelectedCoffee) {
-            cartItemName.textContent = currentSelectedCoffee.title;
-            cartItemPrice.textContent = currentSelectedCoffee.price;
-            
-            dynamicCart.style.display = 'flex';
-            gsap.fromTo(dynamicCart, { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4 });
-
-            resultModal.style.display = 'none';
-        }
-    });
-
-});
+const KEY='asl_mvp_v1';
+const seed={
+ products:[
+ {id:'ASL-001',name:'إثيوبيا سيداما',origin:'إثيوبيا',process:'مغسولة',roast:'خفيف',notes:['زهور','فاكهية'],weight:250,price:8500,currency:'YER',stock:12,active:true,desc:'قهوة مشرقة بإيحاءات زهرية وفاكهية، مناسبة للقهوة المقطرة.'},
+ {id:'ASL-002',name:'البرازيل سانتوس',origin:'البرازيل',process:'مجففة',roast:'متوسط',notes:['شوكولاتة','مكسرات'],weight:250,price:48,currency:'SAR',stock:8,active:true,desc:'قوام متوازن وحلاوة لطيفة مع الشوكولاتة والمكسرات.'},
+ {id:'ASL-003',name:'أوغندا بوجيسو',origin:'أوغندا',process:'طبيعية',roast:'متوسط',notes:['شوكولاتة','فاكهية'],weight:250,price:7200,currency:'YER',stock:0,active:true,desc:'قوام ممتلئ ونكهات عميقة لمحبي القهوة الغنية.'}
+ ],
+ orders:[],
+ discounts:[
+ {id:'DISC-01',code:'ASL10',influencer:'تجربة المؤثر',type:'percent',value:10,active:true,uses:0,limit:20}
+ ],
+ cart:[]
+};
+let db=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||structuredClone(seed)}catch(e){return structuredClone(seed)}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function money(n,c){return new Intl.NumberFormat('ar').format(n)+' '+(c==='YER'?'ر.ي':'ر.س')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(s){let el=document.getElementById('toast');el.textContent=s;el.classList.remove('hide');setTimeout(()=>el.classList.add('hide'),2600)}
+function activeProducts(){return db.products.filter(p=>p.active)}
+function productCard(p){let out=p.stock<=0;return '<article class="product"><div class="productvisual"><span>'+(p.origin==='إثيوبيا'?'🌺':p.origin==='البرازيل'?'🍫':'🌿')+'</span><b class="stocktag '+(out?'out':'')+'">'+(out?'نفدت الكمية':'متوفر')+'</b></div><div class="productbody"><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.origin)+' · '+esc(p.process)+' · '+p.weight+' جم</div><div class="productmeta">'+p.notes.map(n=>'<span class="chip">'+esc(n)+'</span>').join('')+'</div><p class="muted">'+esc(p.desc)+'</p><div class="productfoot"><span class="price">'+money(p.price,p.currency)+'</span><button class="btn" '+(out?'disabled':'')+' onclick="addCart(\''+p.id+'\')">أضف للسلة</button></div></div></article>'}
+function renderStore(){let cur=document.getElementById('currencyFilter').value,org=document.getElementById('originFilter').value,av=document.getElementById('availabilityFilter').value;let ps=activeProducts().filter(p=>(cur==='all'||p.currency===cur)&&(org==='all'||p.origin===org)&&(av!=='available'||p.stock>0));document.getElementById('productGrid').innerHTML=ps.length?ps.map(productCard).join(''):'<div class="empty">لا توجد منتجات مطابقة للفلاتر.</div>';document.getElementById('productCount').textContent=ps.length+' منتجات';document.getElementById('cartCount').textContent=db.cart.reduce((a,x)=>a+x.qty,0)}
+function addCart(id){let p=db.products.find(x=>x.id===id);if(!p||!p.active||p.stock<=0)return toast('هذا المنتج غير متوفر حاليًا');if(db.cart.length&&db.cart.some(x=>{let q=db.products.find(p=>p.id===x.id);return q&&q.currency!==p.currency}))return toast('لا يمكن جمع عملتين في سلة واحدة. أنهِ السلة الحالية أولًا.');let line=db.cart.find(x=>x.id===id);if(line){if(line.qty>=p.stock)return toast('الكمية المطلوبة تتجاوز المخزون');line.qty++}else db.cart.push({id,qty:1});save();toast('تمت إضافة المنتج إلى السلة')}
+function showCart(){let root=document.getElementById('modalRoot');let lines=db.cart.map(x=>({x,p:db.products.find(p=>p.id===x.id)})).filter(z=>z.p);let cur=lines[0]?.p.currency;let subtotal=lines.reduce((s,z)=>s+z.p.price*z.x.qty,0);root.innerHTML='<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modalhead"><h3>سلة مشترياتك</h3><button class="close" onclick="closeModal()">×</button></div>'+(lines.length?lines.map(z=>'<div class="cartline"><div><strong>'+esc(z.p.name)+'</strong><div class="muted">'+money(z.p.price,z.p.currency)+'</div></div><div class="qty"><button onclick="changeQty(\''+z.p.id+'\',-1)">−</button>'+z.x.qty+'<button onclick="changeQty(\''+z.p.id+'\',1)">+</button><button class="btn danger" onclick="removeCart(\''+z.p.id+'\')">×</button></div></div>').join(''):'<div class="empty">السلة فارغة.</div>')+(lines.length?'<div class="totalrow"><span>الإجمالي قبل الخصم</span><strong>'+money(subtotal,cur)+'</strong></div><button class="btn" style="width:100%;margin-top:12px" onclick="showCheckout()">متابعة إتمام الطلب</button>':'')+'</div></div>'}
+function closeModal(){document.getElementById('modalRoot').innerHTML=''}
+function changeQty(id,d){let l=db.cart.find(x=>x.id===id),p=db.products.find(x=>x.id===id);if(!l)return;if(d>0&&l.qty>=p.stock)return toast('لا توجد كمية إضافية');l.qty+=d;if(l.qty<=0)db.cart=db.cart.filter(x=>x.id!==id);save();showCart()}
+function removeCart(id){db.cart=db.cart.filter(x=>x.id!==id);save();showCart()}
+function showCheckout(){let lines=db.cart.map(x=>({x,p:db.products.find(p=>p.id===x.id)})).filter(z=>z.p);if(!lines.length)return;let cur=lines[0].p.currency,sub=lines.reduce((s,z)=>s+z.p.price*z.x.qty,0);document.getElementById('modalRoot').innerHTML='<div class="modalback"><div class="modal"><div class="modalhead"><h3>بيانات الطلب التجريبي</h3><button class="close" onclick="showCart()">×</button></div><div class="notice">هذه تجربة محلية. لن يتم إرسال الطلب إلى المتجر أو حفظه في Google Sheets.</div><form id="checkoutForm" class="formgrid"><div class="field"><label>الاسم</label><input name="name" required maxlength="70"></div><div class="field"><label>رقم الهاتف</label><input name="phone" required maxlength="20"></div><div class="field"><label>المدينة / المنطقة</label><input name="city" required maxlength="70"></div><div class="field"><label>العنوان التفصيلي</label><input name="address" required maxlength="150"></div><div class="field full"><label>ملاحظات (اختياري)</label><textarea name="notes" maxlength="300"></textarea></div><div class="field full"><label>كود الخصم</label><input name="coupon" id="couponInput" placeholder="أدخل كودًا إن وجد"></div><div class="field full"><div class="totalrow"><span>المجموع</span><strong>'+money(sub,cur)+'</strong></div><div id="discountPreview" class="muted">الخصم يحسب بعد التحقق من الكود.</div></div><div class="field full"><button class="btn" type="submit">إنشاء طلب تجريبي</button></div></form></div></div>';document.getElementById('checkoutForm').addEventListener('submit',e=>{e.preventDefault();placeOrder(new FormData(e.target),cur,sub)})}
+function calcCoupon(code,sub,cur){let c=db.discounts.find(x=>x.code.toUpperCase()===String(code).trim().toUpperCase()&&x.active&&x.uses<x.limit);if(!code)return {discount:0,coupon:null};if(!c)return {error:'الكود غير صالح أو انتهى حد استخدامه'};let d=c.type==='percent'?Math.round(sub*c.value/100):c.value;if(d>sub)d=sub;return {discount:d,coupon:c}}
+function placeOrder(fd,cur,sub){let coupon=calcCoupon(fd.get('coupon'),sub,cur);if(coupon.error)return toast(coupon.error);for(let l of db.cart){let p=db.products.find(x=>x.id===l.id);if(!p||!p.active||p.stock<l.qty)return toast('تغير المخزون. راجع السلة قبل المتابعة.')}let order={id:'ASL-'+Date.now().toString().slice(-7),date:new Date().toLocaleString('ar'),name:fd.get('name'),phone:fd.get('phone'),city:fd.get('city'),address:fd.get('address'),notes:fd.get('notes'),currency:cur,subtotal:sub,discount:coupon.discount,total:sub-coupon.discount,coupon:coupon.coupon?.code||'',influencer:coupon.coupon?.influencer||'',status:'new',items:db.cart.map(l=>{let p=db.products.find(x=>x.id===l.id);return {name:p.name,price:p.price,qty:l.qty,id:p.id}})};db.cart.forEach(l=>{let p=db.products.find(x=>x.id===l.id);p.stock-=l.qty});if(coupon.coupon)coupon.coupon.uses++;db.orders.unshift(order);db.cart=[];save();document.getElementById('modalRoot').innerHTML='<div class="modalback"><div class="modal" style="text-align:center"><div style="font-size:55px">✓</div><h2>تم إنشاء طلب تجريبي</h2><p>رقم الطلب: <strong>'+order.id+'</strong></p><p class="muted">لم يتم إرسال الطلب فعليًا. يمكنك رؤيته في لوحة الإدارة التجريبية.</p><button class="btn" onclick="closeModal();switchView(\'admin\');selectAdmin(\'orders\')">عرض الطلب في الإدارة</button></div></div>';renderAll()}
+function renderExplorer(){let taste=document.getElementById('taste').value,cur=document.getElementById('exploreCurrency').value;let ps=activeProducts().filter(p=>p.stock>0&&(taste==='all'||p.notes.includes(taste))&&(cur==='all'||p.currency===cur));document.getElementById('recommendations').innerHTML=ps.length?ps.map(productCard).join(''):'<div class="empty">لم نجد محصولًا متوفرًا يطابق اختياراتك. جرّب تفضيلًا آخر.</div>'}
+function selectAdmin(tab){document.querySelectorAll('[data-admin]').forEach(b=>b.classList.toggle('active',b.dataset.admin===tab));['overview','products','orders','discounts'].forEach(x=>document.getElementById(x+'Panel').classList.toggle('hide',x!==tab));renderAdmin()}
+function renderAdmin(){let total=db.orders.reduce((s,o)=>s+o.total,0);document.getElementById('stats').innerHTML=[['الطلبات',db.orders.length],['طلبات جديدة',db.orders.filter(o=>o.status==='new').length],['منتجات منشورة',activeProducts().length],['منتجات نفدت',activeProducts().filter(p=>p.stock<=0).length]].map(x=>'<div class="stat"><strong>'+x[1]+'</strong><span>'+x[0]+'</span></div>').join('');document.getElementById('recentOrders').innerHTML=db.orders.length?db.orders.slice(0,5).map(orderRow).join(''):'<div class="empty">لا توجد طلبات بعد. جرّب إنشاء طلب من المتجر.</div>';document.getElementById('adminProducts').innerHTML=db.products.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><div class="muted">'+p.id+'</div></td><td>'+money(p.price,p.currency)+'</td><td>'+p.currency+'</td><td>'+p.stock+'</td><td><span class="status">'+(p.active?'منشور':'مخفي')+(p.stock<=0?' · نفدت':'')+'</span></td><td><div class="actions"><button class="btn secondary" onclick="editProduct(\''+p.id+'\')">تعديل</button><button class="btn outline" onclick="toggleProduct(\''+p.id+'\')">'+(p.active?'إخفاء':'نشر')+'</button></div></td></tr>').join('');document.getElementById('adminOrders').innerHTML=db.orders.map(orderRow).join('')||'<tr><td colspan="7">لا توجد طلبات.</td></tr>';document.getElementById('adminDiscounts').innerHTML=db.discounts.map(c=>'<tr><td><strong>'+esc(c.code)+'</strong></td><td>'+esc(c.influencer||'—')+'</td><td>'+(c.type==='percent'?c.value+'%':c.value)+'</td><td>'+c.uses+' / '+c.limit+'</td><td>'+(c.active?'نشط':'متوقف')+'</td><td><button class="btn secondary" onclick="toggleDiscount(\''+c.id+'\')">تبديل الحالة</button></td></tr>').join('')||'<tr><td colspan="6">لا توجد أكواد.</td></tr>'}
+function orderRow(o){return '<tr><td><strong>'+o.id+'</strong></td><td>'+esc(o.name)+'<div class="muted">'+esc(o.phone)+'</div></td><td>'+o.date+'</td><td>'+money(o.total,o.currency)+'</td><td>'+esc(o.coupon||'—')+'</td><td><span class="status '+o.status+'">'+statusName(o.status)+'</span></td><td><select onchange="updateOrder(\''+o.id+'\',this.value)">'+[['new','جديد'],['confirmed','مؤكد'],['preparing','قيد التجهيز'],['shipped','تم الشحن'],['delivered','تم التسليم'],['cancelled','ملغي']].map(x=>'<option value="'+x[0]+'" '+(o.status===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+'</select></td></tr>'}
+function statusName(s){return ({new:'جديد',confirmed:'مؤكد',preparing:'قيد التجهيز',shipped:'تم الشحن',delivered:'تم التسليم',cancelled:'ملغي'})[s]||s}
+function updateOrder(id,s){let o=db.orders.find(x=>x.id===id);if(o)o.status=s;save();toast('تم تحديث حالة الطلب في بيانات التجربة')}
+function toggleProduct(id){let p=db.products.find(x=>x.id===id);p.active=!p.active;save()}
+function toggleDiscount(id){let c=db.discounts.find(x=>x.id===id);c.active=!c.active;save()}
+function productForm(p={}){let edit=!!p.id;document.getElementById('modalRoot').innerHTML='<div class="modalback"><div class="modal"><div class="modalhead"><h3>'+(edit?'تعديل منتج':'إضافة منتج')+'</h3><button class="close" onclick="closeModal()">×</button></div><form id="productForm" class="formgrid"><div class="field"><label>اسم المنتج</label><input name="name" required value="'+esc(p.name||'')+'"></div><div class="field"><label>المنشأ</label><select name="origin">'+['إثيوبيا','البرازيل','أوغندا','اليمن','أخرى'].map(x=>'<option '+(p.origin===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="field"><label>المعالجة</label><input name="process" value="'+esc(p.process||'')+'" required></div><div class="field"><label>درجة التحميص</label><input name="roast" value="'+esc(p.roast||'متوسط')+'"></div><div class="field"><label>الوزن بالجرام</label><input name="weight" type="number" min="1" value="'+(p.weight||250)+'" required></div><div class="field"><label>السعر</label><input name="price" type="number" min="1" value="'+(p.price||'')+'" required></div><div class="field"><label>العملة</label><select name="currency"><option value="YER" '+(p.currency==='YER'?'selected':'')+'>ريال يمني</option><option value="SAR" '+(p.currency==='SAR'?'selected':'')+'>ريال سعودي</option></select></div><div class="field"><label>المخزون</label><input name="stock" type="number" min="0" value="'+(p.stock??0)+'" required></div><div class="field full"><label>الإيحاءات (افصل بينها بفاصلة)</label><input name="notes" value="'+esc((p.notes||[]).join('،'))+'"></div><div class="field full"><label>الوصف</label><textarea name="desc">'+esc(p.desc||'')+'</textarea></div><div class="field full"><button class="btn">حفظ المنتج في التجربة</button></div></form></div></div>';document.getElementById('productForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target),data={name:f.get('name'),origin:f.get('origin'),process:f.get('process'),roast:f.get('roast'),weight:+f.get('weight'),price:+f.get('price'),currency:f.get('currency'),stock:+f.get('stock'),notes:f.get('notes').split(/[،,]/).map(x=>x.trim()).filter(Boolean),desc:f.get('desc'),active:p.active??true};if(edit)Object.assign(p,data);else db.products.push({id:'ASL-'+String(Date.now()).slice(-6),...data});save();closeModal();toast('تم حفظ المنتج محليًا')})}
+function editProduct(id){let p=db.products.find(x=>x.id===id);if(p)productForm(p)}
+function showDiscountForm(){document.getElementById('modalRoot').innerHTML='<div class="modalback"><div class="modal"><div class="modalhead"><h3>إنشاء كود خصم</h3><button class="close" onclick="closeModal()">×</button></div><form id="discountForm" class="formgrid"><div class="field"><label>الكود</label><input name="code" required maxlength="20" placeholder="HASAN10"></div><div class="field"><label>اسم المؤثر</label><input name="influencer" placeholder="اسم المؤثر"></div><div class="field"><label>نوع الخصم</label><select name="type"><option value="percent">نسبة مئوية</option><option value="fixed">مبلغ ثابت</option></select></div><div class="field"><label>قيمة الخصم</label><input name="value" type="number" min="1" required></div><div class="field"><label>حد الاستخدام</label><input name="limit" type="number" min="1" value="50" required></div><div class="field full"><button class="btn">إنشاء الكود</button></div></form></div></div>';document.getElementById('discountForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target),code=f.get('code').trim().toUpperCase();if(db.discounts.some(x=>x.code===code))return toast('هذا الكود موجود بالفعل');db.discounts.push({id:'DISC-'+Date.now(),code,influencer:f.get('influencer'),type:f.get('type'),value:+f.get('value'),limit:+f.get('limit'),uses:0,active:true});save();closeModal();toast('تم إنشاء الكود محليًا')})}
+function renderAll(){renderStore();renderAdmin()}
+function switchView(v){['store','explorer','admin'].forEach(x=>document.getElementById(x+'View').classList.toggle('hide',x!==v));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='admin')renderAdmin();window.scrollTo({top:0,behavior:'smooth'})}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
+document.querySelectorAll('[data-admin]').forEach(b=>b.addEventListener('click',()=>selectAdmin(b.dataset.admin)));
+['currencyFilter','originFilter','availabilityFilter'].forEach(id=>document.getElementById(id).addEventListener('change',renderStore));
+document.getElementById('cartOpen').addEventListener('click',showCart);
+document.getElementById('recommendBtn').addEventListener('click',renderExplorer);
+document.getElementById('addProduct').addEventListener('click',()=>productForm());
+document.getElementById('addDiscount').addEventListener('click',showDiscountForm);
+document.getElementById('resetDemo').addEventListener('click',()=>{if(confirm('سيتم حذف بيانات التجربة الحالية وإعادتها للبداية. هل تريد المتابعة؟')){db=structuredClone(seed);save();toast('تمت إعادة بيانات التجربة')}});
+renderAll();
