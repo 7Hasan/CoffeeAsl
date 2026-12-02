@@ -1,23 +1,41 @@
 # CoffeeAsl — Technical Blueprint
-Version: 1.0
-Status: Approved foundation
+Version: 1.1
+Status: Target architecture — backend not yet approved
 Branch: feat/store-foundation
+
+## Current delivery gate: MVP first
+
+The first deliverable is a browser-only prototype at `mvp.html`. It uses sample data and localStorage so the owner can evaluate customer and admin workflows without creating a live order system.
+
+**No production backend or database is connected in this stage.** Google Sheets and Google Apps Script are candidates for the next stage, subject to the owner's approval after MVP acceptance. Never enter real customer information into the prototype.
+
+The supplied administrator email is reserved for later server-side allowlisting. It is not embedded in this public repository. A frontend-only admin screen is a demonstrator, not authentication or access control.
+
+MVP validation must cover:
+- Store/catalog browsing and filtering.
+- Product currency (YER/SAR) and mixed-currency cart prevention.
+- Cart quantity changes and stock checks.
+- Test checkout and order creation in local browser data.
+- Admin product add/edit/hide and inventory updates.
+- Order status changes.
+- Influencer discount-code creation and redemption counters.
+- Explorer recommendations based only on active, available products.
 
 ## 1. Product scope
 
 CoffeeAsl is both:
 - A customer-facing specialty coffee storefront and catalog.
 - A coffee discovery experience that recommends only active, available products.
-- A lightweight administration area for products, inventory, orders, promotions, and influencer codes.
+- An administration area for products, inventory, orders, promotions, and influencer codes.
 
 Currencies:
 - Each product has exactly one selling currency: YER or SAR.
 - Never add amounts in different currencies together.
-- A cart/order must contain products in one currency only. If a customer tries to mix currencies, ask them to finish one currency cart before adding the other currency.
-- Store monetary values as integer minor units (whole YER/SAR units for the initial release); never use floating point for money.
-- No automatic exchange-rate conversion in v1.
+- A cart/order must contain products in one currency only.
+- Store monetary values as integer whole currency units for YER/SAR; avoid floating-point arithmetic for money in the production backend.
+- No automatic exchange-rate conversion in the first release.
 
-## 2. Architecture
+## 2. Target architecture after MVP approval
 
 Frontend:
 - GitHub Pages, static HTML/CSS/JavaScript modules.
@@ -25,12 +43,12 @@ Frontend:
 - Admin pages: login, dashboard, products, orders, inventory, discount codes.
 - Admin UI is not a security boundary. Every admin operation must be authorized by the backend.
 
-Backend:
+Backend candidate:
 - Google Apps Script Web App as the API.
-- Google Sheets as the initial data store.
+- Google Sheets as the initial data store, only after explicit MVP approval.
 - Script Properties hold spreadsheet ID, allowed admin email(s), and configuration. Never put secrets in frontend files or Sheets.
 - Public API actions are limited to reading published products and submitting/looking up permitted order data.
-- Admin API actions require a verified Google Identity Services ID token and an email allowlist check on the server. Do not rely on a client-side password check or hidden admin URL.
+- Admin API actions require a verified Google Identity Services ID token and a server-side email allowlist check. Do not rely on a client-side password check or hidden admin URL.
 - Use LockService around inventory/order writes and idempotency keys to reduce duplicate orders and overselling.
 - Revalidate product status, price, currency, stock, and coupon rules on the server at checkout. Ignore client-submitted totals.
 
@@ -87,11 +105,11 @@ Backend:
     API_CONTRACT.md
 ```
 
-The current site will be migrated incrementally; preserve the existing brand content and useful experience while replacing non-functional purchase flows.
+The MVP is deliberately isolated in `mvp.html`; the current production-facing site files remain unchanged during evaluation.
 
-## 4. Google Sheets data model
+## 4. Google Sheets data model (proposed)
 
-Use separate sheets with a stable header row. IDs are immutable; do not use row numbers as IDs.
+Use separate sheets with stable header rows. IDs are immutable; do not use row numbers as IDs.
 
 ### Products
 product_id, slug, name, short_description, description, origin_country, region, process, roast_level, tasting_notes, recommended_brew, weight_grams, price_amount, currency, stock_quantity, stock_status, image_url, is_published, created_at, updated_at
@@ -118,13 +136,13 @@ Fixed discounts must use the same currency as the order. Percentage discounts ar
 
 ### Settings
 setting_key, setting_value, updated_at
-Use for delivery fees and public store settings only; secrets stay in Script Properties.
+Use for public store settings only; secrets stay in Script Properties.
 
 ### AdminAudit
 audit_id, created_at, admin_email, action, entity_type, entity_id, summary
 Record product, stock, order-status, and coupon changes.
 
-## 5. API actions
+## 5. API actions (proposed; not implemented)
 
 Public:
 - GET_PRODUCTS
@@ -132,7 +150,7 @@ Public:
 - CREATE_ORDER
 - GET_ORDER_STATUS (requires order ID plus customer phone verification; return minimal information)
 
-Admin (Google ID token required and allowlisted):
+Admin (verified Google ID token required and allowlisted):
 - ADMIN_DASHBOARD
 - ADMIN_LIST_ORDERS
 - ADMIN_UPDATE_ORDER_STATUS
@@ -147,9 +165,11 @@ Admin (Google ID token required and allowlisted):
 - ADMIN_TOGGLE_DISCOUNT
 
 All actions return a consistent envelope:
-{ ok: boolean, data?: object, error?: { code: string, message: string }, requestId: string }
+```json
+{ "ok": true, "data": {}, "error": null, "requestId": "..." }
+```
 
-## 6. Checkout and inventory rules
+## 6. Checkout and inventory rules (production target)
 
 1. Customer adds products and quantities to a persistent cart.
 2. Cart stores product IDs and quantities, not trusted prices.
@@ -163,7 +183,7 @@ All actions return a consistent envelope:
 
 If order creation fails, do not decrement stock or increment coupon usage. Use a clear error response and allow safe retry with the same idempotency key.
 
-## 7. Admin capabilities in v1
+## 7. Admin capabilities (production target)
 
 Dashboard:
 - New orders, orders by status, total orders, low-stock products.
@@ -199,30 +219,33 @@ Discounts and influencer codes:
 - Use request IDs, idempotency keys, LockService, and audit logs.
 - Do not expose full order data through public status lookup.
 - Restrict spreadsheet sharing to the store owner/admins.
-- Apps Script and Sheets are a low-cost v1 backend, not an unlimited high-volume commerce database. Reassess quotas and migration needs as traffic grows.
+- Apps Script and Sheets are a low-cost candidate backend, not an unlimited high-volume commerce database. Reassess quotas and migration needs as traffic grows.
 
-## 9. Acceptance tests
+## 9. MVP acceptance tests
 
 - Responsive layout at 320px, 375px, tablet, and desktop without unintended horizontal scrolling.
 - Product can be created with YER or SAR and renders with the correct currency.
 - Mixed-currency cart is blocked with an understandable explanation.
 - Out-of-stock product cannot be ordered.
-- Server rejects stale/forged prices and invalid quantities.
-- Valid order is written once even if the customer retries.
-- Concurrent orders cannot sell more stock than available.
-- Coupon expiry, usage limit, minimum amount, and currency are enforced server-side.
-- Non-admin cannot call any admin API, even if they open admin pages directly.
-- Admin can add/edit/archive products, set stock, view orders, and change order status.
-- Historical order item names/prices remain unchanged after product edits.
+- Cart quantity cannot exceed available stock.
+- Test checkout creates one local demo order and decrements local demo stock.
+- Coupon usage limit and influencer attribution are reflected in local demo data.
+- Admin can add/edit/hide products, set stock, view demo orders, and change demo order status.
+- Explorer only recommends active and available products.
+- No real customer data is entered into localStorage prototype.
 - Keyboard navigation, labels, focus visibility, and reduced-motion support work.
-- Core pages remain usable if optional animation libraries fail to load.
 
 ## 10. Delivery sequence
 
-Phase 1 — Foundation:
-- Modularize frontend, establish shared tokens/layout, responsive navigation, accessible dialogs.
-- Define API contract and Apps Script project configuration.
-- Build product data access and currency-safe money utilities.
+Phase 0 — MVP evaluation:
+- Build and test the browser-only prototype.
+- Collect owner feedback on workflows and UI.
+- Correct the scope before committing to a backend.
+
+Phase 1 — Backend decision and foundation:
+- Approve Google Sheets + Apps Script or choose another backend.
+- Modularize frontend, establish shared tokens/layout, and define API contract.
+- Configure server-side admin identity allowlist without publishing the email in frontend files.
 
 Phase 2 — Store:
 - Catalog, product detail, real product data, availability, explorer based on actual products.
@@ -236,4 +259,4 @@ Phase 4 — Admin:
 Phase 5 — Promotions and quality:
 - Discount/influencer codes, attribution reports, accessibility/performance tests, release checklist.
 
-Do not merge to main or publish a production API until the phase's acceptance checks pass.
+Do not merge to main, connect live orders, or publish a production API until MVP acceptance and backend approval are explicit.
