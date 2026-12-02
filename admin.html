@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#43260F"><link rel="icon" href="./asl-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./admin.css"><title>إدارة أصل | ASL Coffee</title>
+</head>
+<body>
+<div class="admin-shell">
+  <aside class="sidebar">
+    <a class="admin-brand" href="./index.html"><img src="./ASL_logo.png" alt="أصل"><span>ASL <small>CONTROL CENTER</small></span></a>
+    <div class="side-label">مساحة العمل</div>
+    <button class="side-link active" data-tab="overview">◫ <span>نظرة عامة</span></button>
+    <button class="side-link" data-tab="products">▦ <span>المحاصيل والمخزون</span></button>
+    <button class="side-link" data-tab="orders">▤ <span>الطلبات</span></button>
+    <button class="side-link" data-tab="discounts">◇ <span>أكواد المؤثرين</span></button>
+    <button class="side-link" data-tab="taste">✳ <span>تحليل ذوق العملاء</span></button>
+    <div class="side-bottom"><a href="./index.html">↗ العودة إلى المتجر</a><small>ASL COFFEE · DEMO</small></div>
+  </aside>
+  <main class="workspace">
+    <header class="topbar"><div><span class="eyebrow">ASL / MANAGEMENT</span><h1 id="pageTitle">نظرة عامة</h1></div><div class="top-actions"><span class="demo-pill">بيانات تجريبية محلية</span><button id="resetDemo" class="ghost-btn">إعادة بيانات التجربة</button></div></header>
+    <section id="overview" class="tab-panel active">
+      <div class="welcome"><div><span>لوحة مؤشرات أصل</span><h2>الصورة أوضح <em>بالأرقام.</em></h2><p>تابع أداء المحاصيل والطلبات وتفضيلات العملاء من مكان واحد.</p></div><div class="welcome-mark">ASL<br><small>COFFEE</small></div></div>
+      <div class="metric-grid" id="metrics"></div>
+      <div class="analytics-grid">
+        <article class="panel"><div class="panel-head"><div><span class="eyebrow">BEST SELLERS</span><h3>الأكثر طلبًا</h3></div><span class="panel-icon">↗</span></div><div id="topProducts" class="rank-list"></div></article>
+        <article class="panel"><div class="panel-head"><div><span class="eyebrow">ORDER STATUS</span><h3>حالة الطلبات</h3></div><span class="panel-icon">◷</span></div><div id="orderBreakdown" class="status-list"></div></article>
+      </div>
+      <div class="panel"><div class="panel-head"><div><span class="eyebrow">LATEST ACTIVITY</span><h3>آخر الطلبات</h3></div><button class="text-btn" data-goto="orders">عرض الكل ←</button></div><div class="table-wrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>المنتجات</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody id="recentOrders"></tbody></table></div></div>
+    </section>
+    <section id="products" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">PRODUCT PERFORMANCE</span><h2>المحاصيل والمخزون</h2><p>قارن المنتجات حسب الطلب، وراجع توفر المخزون.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>المحصول</th><th>المنشأ</th><th>السعر</th><th>العملة</th><th>المخزون</th><th>الكمية المطلوبة</th><th>الحالة</th></tr></thead><tbody id="productsTable"></tbody></table></div></div></section>
+    <section id="orders" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">ORDER MANAGEMENT</span><h2>الطلبات</h2><p>استعرض الطلبات التجريبية وحالاتها.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>التاريخ</th><th>عدد القطع</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
+    <section id="discounts" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">INFLUENCER TRACKING</span><h2>أكواد المؤثرين</h2><p>استخدام الأكواد المرتبط بالطلبات المسجلة في هذا المتصفح.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>الكود</th><th>المؤثر</th><th>قيمة الخصم</th><th>مرات الاستخدام</th><th>الحالة</th></tr></thead><tbody id="discountsTable"></tbody></table></div></div></section>
+    <section id="taste" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">CUSTOMER TASTE INSIGHTS</span><h2>تحليل ذوق العملاء</h2><p>ملخص اختيارات اختبار الذوق المسجلة محليًا. هذه البيانات لا تزال تجريبية.</p></div></div><div class="metric-grid" id="tasteMetrics"></div><div class="analytics-grid"><article class="panel"><div class="panel-head"><div><span class="eyebrow">POPULAR ANSWERS</span><h3>الاختيارات الأكثر شيوعًا</h3></div></div><div id="tasteBreakdown" class="rank-list"></div></article><article class="panel"><div class="panel-head"><div><span class="eyebrow">RECENT QUIZZES</span><h3>آخر نتائج الاختبار</h3></div></div><div id="recentQuizzes" class="rank-list"></div></article></div></section>
+    <footer>ASL COFFEE · لوحة المعاينة · لا تستخدم بيانات تجارية حقيقية</footer>
+  </main>
+</div>
+<div class="preview-gate" id="previewGate"><div class="gate-card"><img src="./ASL_logo.png" alt="أصل"><span class="eyebrow">PRIVATE WORKSPACE</span><h1>مساحة إدارة أصل</h1><p>لوحة الإدارة أصبحت مستقلة عن المتجر. يمكنك فتح وضع المعاينة لمراجعة التحليلات باستخدام بيانات هذا المتصفح.</p><div class="security-note"><strong>تنبيه أمني</strong><span>تسجيل الدخول الحقيقي باسم مستخدم وكلمة مرور لم يُفعّل بعد. GitHub Pages لا يوفر تحققًا خادميًا؛ لن نضع كلمة مرور مكشوفة في ملفات الموقع.</span></div><button id="previewAccess" class="primary-btn">الدخول إلى المعاينة فقط <span>←</span></button><a href="./index.html">العودة إلى واجهة المتجر</a></div></div>
+<script src="./admin.js"></script>
+</body></html>
