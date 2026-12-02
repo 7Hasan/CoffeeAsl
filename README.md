@@ -4,7 +4,7 @@ CoffeeAsl is being rebuilt in stages.
 
 ## Current stage: MVP evaluation
 
-Open [index.html](./index.html) on GitHub to review the interactive browser-only prototype.
+The site entry point is [`index.html`](./index.html), with styles in [`style.css`](./style.css) and application logic in [`script.js`](./script.js). To publish the preview, select `feat/store-foundation` and `/(root)` in **Settings → Pages → Deploy from a branch**. The expected Pages address is https://7hasan.github.io/CoffeeAsl/.
 
 The MVP demonstrates:
 - Product catalog and filters.
