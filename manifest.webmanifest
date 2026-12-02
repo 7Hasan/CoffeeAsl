@@ -1,0 +1,21 @@
+{
+  "name": "أصل | ASL Coffee",
+  "short_name": "أصل",
+  "description": "اكتشف محاصيل القهوة المختصة من أصل.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f2dfc0",
+  "theme_color": "#43260F",
+  "icons": [
+    {
+      "src": "./asl-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
