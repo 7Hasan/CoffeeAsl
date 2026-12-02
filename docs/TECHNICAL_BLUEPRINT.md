@@ -5,7 +5,7 @@ Branch: feat/store-foundation
 
 ## Current delivery gate: MVP first
 
-The first deliverable is a browser-only prototype at `mvp.html`. It uses sample data and localStorage so the owner can evaluate customer and admin workflows without creating a live order system.
+The current deliverable is a browser-only prototype served from `index.html`, with presentation in `style.css` and application logic in `script.js`. It uses sample data and localStorage so the owner can evaluate customer and admin workflows without creating a live order system.
 
 **No production backend or database is connected in this stage.** Google Sheets and Google Apps Script are candidates for the next stage, subject to the owner's approval after MVP acceptance. Never enter real customer information into the prototype.
 
@@ -105,7 +105,7 @@ Backend candidate:
     API_CONTRACT.md
 ```
 
-The MVP is deliberately isolated in `mvp.html`; the current production-facing site files remain unchanged during evaluation.
+The MVP has been integrated into the site's standard GitHub Pages entry point (`index.html`) and separated into HTML, CSS, and JavaScript files on `feat/store-foundation`. The `main` branch remains unchanged during evaluation.
 
 ## 4. Google Sheets data model (proposed)
 
