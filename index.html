@@ -19,13 +19,13 @@
 <div class="announcement"><div class="container announcement-inner"><span>قهوة مختصة، تبدأ من اختيار المصدر بعناية</span><a href="#catalog">اكتشف المحاصيل <b>←</b></a></div></div>
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="#home" aria-label="أصل - الصفحة الرئيسية"><img src="./ASL_logo.png" alt="شعار أصل للقهوة"></a>
+    <a class="brand" href="#home" aria-label="أصل - الصفحة الرئيسية"><span class="brand-halo"></span><img src="./ASL_logo.png" alt="شعار أصل للقهوة"></a>
     <nav class="main-nav" id="mainNav" aria-label="التنقل الرئيسي">
       <a class="nav-link active" href="#home">الرئيسية</a>
-      <a class="nav-link" href="#catalog">المتجر</a>
+      <a class="nav-link" href="#catalog">المحاصيل</a>
       <a class="nav-link" href="#explorer">مستكشف القهوة</a>
       <a class="nav-link" href="#story">عن أصل</a>
-      <a class="nav-link admin-link" href="#admin">الإدارة</a>
+      <a class="nav-link admin-link" href="./admin.html">الإدارة</a>
     </nav>
     <div class="header-actions">
       <button class="icon-button theme-button" id="themeToggle" type="button" aria-label="تفعيل الوضع الليلي">☾</button>
@@ -70,7 +70,18 @@
   </div>
 </section>
 
-<section class="value-strip container reveal">
+<section class="campaign-section section" id="campaigns">
+  <div class="container">
+    <div class="section-heading reveal"><div><span class="section-overline">ASL VISUAL STORIES</span><h2>حكاية كل فنجان، <em>بصورة.</em></h2><p>حملات أصل المصممة لتأخذك إلى تفاصيل القهوة.</p></div><div class="campaign-controls"><button id="campaignPrev" type="button" aria-label="الإعلان السابق">←</button><button id="campaignNext" type="button" aria-label="الإعلان التالي">→</button></div></div>
+    <div class="campaign-track" id="campaignTrack" aria-label="إعلانات أصل">
+      <article class="campaign-card active"><div class="campaign-art campaign-art-one"><div class="campaign-glow"></div><span class="campaign-kicker">ASL / ORIGIN SERIES</span><div class="campaign-bean bean-one"></div><div class="campaign-bean bean-two"></div><div class="campaign-copy"><small>THE ART OF COFFEE</small><strong>كل حبة<br>لها أصل.</strong><span>اكتشف المحصول وراء النكهة</span></div><div class="campaign-stamp">01<br><small>ASL</small></div></div></article>
+      <article class="campaign-card"><div class="campaign-art campaign-art-two"><div class="campaign-cup"></div><span class="campaign-kicker">SLOW DOWN · SIP BETTER</span><div class="campaign-copy"><small>YOUR DAILY RITUAL</small><strong>لحظتك<br>تستحق الأفضل.</strong><span>اصنع طقسك الخاص مع أصل</span></div><div class="campaign-stamp">02<br><small>ASL</small></div></div></article>
+      <article class="campaign-card"><div class="campaign-art campaign-art-three"><div class="campaign-pack"></div><span class="campaign-kicker">TASTE THE DIFFERENCE</span><div class="campaign-copy"><small>CURATED FOR YOU</small><strong>ذوقك<br>له حكاية.</strong><span>اختر نكهتك واكتشف محصولك</span></div><div class="campaign-stamp">03<br><small>ASL</small></div></div></article>
+    </div>
+    <div class="campaign-pagination" id="campaignPagination"><button class="active" data-campaign="0" aria-label="الإعلان الأول"></button><button data-campaign="1" aria-label="الإعلان الثاني"></button><button data-campaign="2" aria-label="الإعلان الثالث"></button></div>
+  </div>
+</section>
+\n<section class="value-strip container reveal">
   <div class="value-item"><span class="value-icon">✦</span><div><strong>اختيار بعناية</strong><small>محاصيل مختارة بتفاصيلها</small></div></div>
   <div class="value-item"><span class="value-icon">◌</span><div><strong>تجربة واضحة</strong><small>اعرف ما الذي تشربه</small></div></div>
   <div class="value-item"><span class="value-icon">⌁</span><div><strong>ذوقك أولًا</strong><small>اكتشف ما يناسبك</small></div></div>
@@ -107,16 +118,12 @@
 
 <section class="section explorer-section" id="explorer">
   <div class="container explorer-layout">
-    <div class="explorer-intro reveal"><span class="section-overline">FIND YOUR FLAVOUR</span><h2>قهوتك تبدأ<br>من <em>ذوقك.</em></h2><p>لسنا جميعًا نحب النكهة نفسها. أخبرنا بما تميل إليه، ودعنا نرشدك إلى محاصيل قد تناسب ذائقتك.</p><div class="explorer-mark">ASL <span>✳</span> COFFEE</div></div>
-    <div class="explorer-picker reveal"><div class="picker-top"><span>01 / اختر تفضيلك</span><small>ما النكهات الأقرب إليك؟</small></div>
-      <div class="taste-options">
-        <button class="taste-chip active" data-taste="all" type="button"><span>✧</span><strong>كل النكهات</strong><small>دعني أكتشف</small></button>
-        <button class="taste-chip" data-taste="فاكهية" type="button"><span>◉</span><strong>فاكهية</strong><small>انتعاش وحيوية</small></button>
-        <button class="taste-chip" data-taste="شوكولاتة" type="button"><span>◈</span><strong>شوكولاتة ومكسرات</strong><small>حلاوة وقوام</small></button>
-        <button class="taste-chip" data-taste="زهور" type="button"><span>✿</span><strong>زهرية</strong><small>رائحة رقيقة</small></button>
-      </div>
-      <button class="button button-dark recommend-button" id="recommendBtn" type="button">اعرض المحاصيل المناسبة <span>←</span></button>
-      <div id="recommendations" class="recommendations-grid"></div>
+    <div class="explorer-intro reveal"><span class="section-overline">YOUR PERSONAL CUP</span><h2>دعنا نكتشف<br><em>ذوقك الحقيقي.</em></h2><p>أجب عن أربعة أسئلة بسيطة. سنقارن اختياراتك بملف كل محصول ونقترح الأقرب إلى ذائقتك.</p><div class="explorer-mark">4 QUESTIONS <span>✳</span> YOUR MATCH</div></div>
+    <div class="explorer-picker reveal" id="tasteQuiz">
+      <div class="quiz-progress"><span id="quizStepLabel">السؤال 1 من 4</span><div><i id="quizProgressBar"></i></div></div>
+      <div id="quizQuestion" class="quiz-question" aria-live="polite"></div>
+      <div class="quiz-actions"><button class="quiz-back" id="quizBack" type="button" disabled>السابق</button><button class="button button-dark" id="quizNext" type="button" disabled>التالي <span>←</span></button></div>
+      <div id="recommendations" class="recommendations-grid" aria-live="polite"></div>
     </div>
   </div>
 </section>
@@ -128,17 +135,7 @@
   </div>
 </section>
 
-<section class="section admin-section" id="admin">
-  <div class="container">
-    <div class="admin-heading reveal"><div><span class="section-overline">STORE CONTROL · DEMO</span><h2>إدارة <em>المتجر</em></h2><p>من هنا يمكنك اختبار إضافة المنتجات وتحديد سعرها وعملتها وإدارة المخزون.</p></div><button class="btn secondary" id="resetDemo" type="button">إعادة بيانات التجربة</button></div>
-    <div class="adminbanner"><strong>وضع المعاينة:</strong> البيانات تحفظ محليًا في هذا المتصفح فقط. هذه اللوحة غير محمية ولا ترسل طلبات حقيقية؛ لا تدخل بيانات عملاء فعلية.</div>
-    <div class="tabs"><button class="tab active" data-admin="overview" type="button">نظرة عامة</button><button class="tab" data-admin="products" type="button">المنتجات والمخزون</button><button class="tab" data-admin="orders" type="button">الطلبات</button><button class="tab" data-admin="discounts" type="button">أكواد الخصم</button></div>
-    <div id="overviewPanel"><div class="stats" id="stats"></div><div class="panel"><h3>أحدث الطلبات</h3><div id="recentOrders"></div></div></div>
-    <div id="productsPanel" class="hide"><div class="sectionhead"><div><h3>إدارة المنتجات</h3><p class="muted">أضف المنتجات وعدّل السعر والعملة والمخزون.</p></div><button class="btn" id="addProduct" type="button">+ إضافة منتج</button></div><div class="panel tablewrap"><table><thead><tr><th>المنتج</th><th>السعر</th><th>العملة</th><th>المخزون</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="adminProducts"></tbody></table></div></div>
-    <div id="ordersPanel" class="hide"><div class="panel tablewrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>التاريخ</th><th>الإجمالي</th><th>الكود</th><th>الحالة</th><th>تحديث الحالة</th></tr></thead><tbody id="adminOrders"></tbody></table></div></div>
-    <div id="discountsPanel" class="hide"><div class="sectionhead"><div><h3>أكواد الخصم والمؤثرين</h3><p class="muted">تابع استخدام الأكواد واربطها بالمؤثرين.</p></div><button class="btn" id="addDiscount" type="button">+ إنشاء كود</button></div><div class="panel tablewrap"><table><thead><tr><th>الكود</th><th>المؤثر</th><th>الخصم</th><th>الاستخدام</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="adminDiscounts"></tbody></table></div></div>
-  </div>
-</section>
+
 </main>
 
 <footer class="site-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./ASL_logo.png" alt="أصل"><span>القهوة تبدأ من الأصل.</span></div><div class="footer-links"><a href="#home">الرئيسية</a><a href="#catalog">المتجر</a><a href="#explorer">مستكشف القهوة</a><a href="#story">عن أصل</a></div><small>© 2026 ASL Coffee · جميع الحقوق محفوظة</small></div></footer>
