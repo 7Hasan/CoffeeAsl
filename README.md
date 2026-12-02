@@ -4,7 +4,7 @@ CoffeeAsl is being rebuilt in stages.
 
 ## Current stage: MVP evaluation
 
-Open [mvp.html](./mvp.html) on GitHub to review the interactive browser-only prototype.
+Open [index.html](./index.html) on GitHub to review the interactive browser-only prototype.
 
 The MVP demonstrates:
 - Product catalog and filters.
