@@ -1,5 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="104" fill="#43260F"/>
-<rect x="34" y="34" width="444" height="444" rx="82" fill="#f2dfc0"/>
-<image href="./ASL_logo.png" x="55" y="105" width="402" height="302" preserveAspectRatio="xMidYMid meet"/>
+<rect width="512" height="512" rx="108" fill="#43260F"/>
+<rect x="22" y="22" width="468" height="468" rx="92" fill="none" stroke="#b59a72" stroke-width="3"/>
+<circle cx="256" cy="205" r="126" fill="none" stroke="#b59a72" stroke-width="2" opacity=".8"/>
+<path d="M171 190c0-26 25-45 85-45s85 19 85 45v86c0 28-28 48-85 48s-85-20-85-48z" fill="#f2dfc0"/>
+<path d="M341 207h17c23 0 36 14 36 34s-13 35-36 35h-19" fill="none" stroke="#f2dfc0" stroke-width="17" stroke-linecap="round"/>
+<path d="M196 178c18 12 28 12 46 0s28-12 46 0 28 12 46 0" fill="none" stroke="#b59a72" stroke-width="8" stroke-linecap="round"/>
+<text x="256" y="392" text-anchor="middle" fill="#f2dfc0" font-size="60" font-weight="700" font-family="Arial,sans-serif" direction="rtl">أصل</text>
+<text x="256" y="429" text-anchor="middle" fill="#b59a72" font-size="15" font-weight="700" letter-spacing="5" font-family="Arial,sans-serif">ASL COFFEE</text>
 </svg>
