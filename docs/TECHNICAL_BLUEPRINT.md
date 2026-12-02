@@ -5,7 +5,7 @@ Branch: feat/store-foundation
 
 ## Current delivery gate: MVP first
 
-The current deliverable is a browser-only prototype served from `index.html`, with presentation in `style.css` and application logic in `script.js`. It uses sample data and localStorage so the owner can evaluate customer and admin workflows without creating a live order system.
+The current deliverable is a responsive single-page storefront served from `index.html`, styled in `style.css` and powered by `script.js`. It includes a rotating image hero, custom filter popovers, scroll-to-section navigation, dark/light themes, and PWA manifest/service-worker files. The prototype uses sample data and localStorage; it is not a live order system.
 
 **No production backend or database is connected in this stage.** Google Sheets and Google Apps Script are candidates for the next stage, subject to the owner's approval after MVP acceptance. Never enter real customer information into the prototype.
 
@@ -13,7 +13,7 @@ The supplied administrator email is reserved for later server-side allowlisting.
 
 MVP validation must cover:
 - Store/catalog browsing and filtering.
-- Product currency (YER/SAR) and mixed-currency cart prevention.
+- Admin-managed product currency (YER/SAR); no customer-facing currency filter, and mixed-currency cart prevention.
 - Cart quantity changes and stock checks.
 - Test checkout and order creation in local browser data.
 - Admin product add/edit/hide and inventory updates.
@@ -57,6 +57,10 @@ Backend candidate:
 ```
 /
   index.html
+  manifest.webmanifest
+  sw.js
+  asl-icon.svg
+  ASL_logo.png
   products.html
   product.html
   cart.html
