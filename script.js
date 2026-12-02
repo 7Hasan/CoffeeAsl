@@ -2,9 +2,9 @@
 const KEY='asl_mvp_v1';
 const seed={
  products:[
- {id:'ASL-001',name:'إثيوبيا سيداما',origin:'إثيوبيا',process:'مغسولة',roast:'خفيف',notes:['زهور','فاكهية'],weight:250,price:8500,currency:'YER',stock:12,active:true,desc:'قهوة مشرقة بإيحاءات زهرية وفاكهية، مناسبة للقهوة المقطرة.'},
- {id:'ASL-002',name:'البرازيل سانتوس',origin:'البرازيل',process:'مجففة',roast:'متوسط',notes:['شوكولاتة','مكسرات'],weight:250,price:48,currency:'SAR',stock:8,active:true,desc:'قوام متوازن وحلاوة لطيفة مع الشوكولاتة والمكسرات.'},
- {id:'ASL-003',name:'أوغندا بوجيسو',origin:'أوغندا',process:'طبيعية',roast:'متوسط',notes:['شوكولاتة','فاكهية'],weight:250,price:7200,currency:'YER',stock:0,active:true,desc:'قوام ممتلئ ونكهات عميقة لمحبي القهوة الغنية.'}
+ {id:'ASL-001',name:'إثيوبيا سيداما',origin:'إثيوبيا',process:'مغسولة',roast:'خفيف',notes:['زهور','فاكهية'],tasteProfile:{acidity:'high',sweetness:'balanced',flavorGroup:'citrus',body:'light'},weight:250,price:8500,currency:'YER',stock:12,active:true,desc:'قهوة مشرقة بإيحاءات زهرية وفاكهية، مناسبة للقهوة المقطرة.'},
+ {id:'ASL-002',name:'البرازيل سانتوس',origin:'البرازيل',process:'مجففة',roast:'متوسط',notes:['شوكولاتة','مكسرات'],tasteProfile:{acidity:'low',sweetness:'high',flavorGroup:'caramel',body:'medium'},weight:250,price:48,currency:'SAR',stock:8,active:true,desc:'قوام متوازن وحلاوة لطيفة مع الشوكولاتة والمكسرات.'},
+ {id:'ASL-003',name:'أوغندا بوجيسو',origin:'أوغندا',process:'طبيعية',roast:'متوسط',notes:['شوكولاتة','فاكهية'],tasteProfile:{acidity:'balanced',sweetness:'balanced',flavorGroup:'dried',body:'full'},weight:250,price:7200,currency:'YER',stock:0,active:true,desc:'قوام ممتلئ ونكهات عميقة لمحبي القهوة الغنية.'}
  ],
  orders:[],
  discounts:[
