@@ -1,28 +1,37 @@
-# CoffeeAsl
+# ASL Coffee — أصل
 
-CoffeeAsl is being rebuilt in stages.
+واجهة متجر القهوة المختصة قيد التطوير، مبنية كصفحة واحدة ومتوافقة مع الجوال والكمبيوتر.
 
-## Current stage: MVP evaluation
+## تجربة المعاينة
 
-The site entry point is [`index.html`](./index.html), with styles in [`style.css`](./style.css) and application logic in [`script.js`](./script.js). To publish the preview, select `feat/store-foundation` and `/(root)` in **Settings → Pages → Deploy from a branch**. The expected Pages address is https://7hasan.github.io/CoffeeAsl/.
+- index.html: نقطة الدخول الوحيدة للواجهة.
+- style.css: الهوية البصرية والتخطيطات والحركات والتجاوب.
+- script.js: التفاعل، السلة التجريبية، البحث والفلاتر، مستكشف القهوة، لوحة الإدارة.
+- ASL_logo.png: شعار العلامة.
+- manifest.webmanifest و sw.js: إعدادات التثبيت كتطبيق PWA والتخزين المؤقت للملفات الأساسية.
 
-The MVP demonstrates:
-- Product catalog and filters.
-- YER/SAR product pricing.
-- Single-currency cart behavior.
-- Demo checkout and order status workflow.
-- Product and stock management.
-- Influencer discount codes.
-- Coffee explorer recommendations based on available products.
+## الهوية وتجربة الاستخدام
 
-**Important:** the MVP uses sample data stored in the current browser's localStorage. It is not a live store, does not send orders, and has no secure admin authentication. Do not enter real customer information.
+- الألوان الأساسية: #43260F و #f2dfc0 و #b59a72.
+- صفحة واحدة: التنقل العلوي ينقل المستخدم بسلاسة إلى أقسام الصفحة.
+- بنرات صور متحركة مع تحكم يدوي وتبديل تلقائي.
+- فلاتر منبثقة مصممة بدل القوائم الافتراضية، للمنشأ والتوفر والبحث.
+- العملة تُحدد من لوحة الإدارة لكل منتج؛ لا يوجد فلتر عملة للعميل.
+- وضع ليلي ونهاري مع حفظ تفضيل المستخدم.
+- تثبيت كتطبيق على الأجهزة المدعومة، مع تخزين الملفات الأساسية للاستخدام دون اتصال.
 
-## Backend decision
+## حدود النسخة الحالية
 
-Google Sheets + Google Apps Script are proposed for the next phase, but will only be implemented after the MVP is reviewed and approved.
+هذه نسخة معاينة فقط. المنتجات والطلبات والسلة وأكواد الخصم محفوظة في localStorage على المتصفح الحالي. لا يوجد Backend أو مصادقة آمنة، ولا تُرسل الطلبات إلى المتجر. لا تستخدم بيانات عملاء حقيقية.
 
-See [Technical Blueprint](./docs/TECHNICAL_BLUEPRINT.md).
+## النشر عبر GitHub Pages
 
-## Development branch
+من Settings → Pages اختر Deploy from a branch ثم:
+- Branch: feat/store-foundation
+- Folder: /(root)
 
-Current work is isolated in `feat/store-foundation`. The `main` branch is intentionally left unchanged while the prototype is evaluated.
+العنوان المتوقع: https://7hasan.github.io/CoffeeAsl/
+
+## التطوير
+
+كل التعديلات الحالية على feat/store-foundation. لا تدمج إلى main قبل مراجعة الواجهة واختبارها واعتماد المرحلة التالية.
