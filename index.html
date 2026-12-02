@@ -3,85 +3,146 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#24180f">
-<meta name="description" content="أصل للقهوة المختصة — اكتشف محاصيل القهوة واختر قهوتك على ذوقك.">
-<title>أصل | قهوة مختصة</title>
-<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#f2dfc0">
+<meta name="description" content="أصل للقهوة المختصة — محاصيل مختارة وتجربة اكتشاف مختلفة.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="أصل">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./asl-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./asl-icon.svg">
+<link rel="preconnect" href="https://images.unsplash.com">
+<link rel="stylesheet" href="./style.css">
+<title>أصل | ASL Coffee</title>
 </head>
 <body>
-<div class="top"><div class="shell"><span>قهوة مختصة، مختارة بعناية</span><span>نسخة معاينة — الطلبات تجريبية ولا تُرسل فعليًا</span></div></div>
-<header class="shell nav"><div class="brand">ASL<small>COFFEE</small></div><nav class="navlinks"><button class="active" data-view="store">المتجر</button><button data-view="explorer">مستكشف القهوة</button><button data-view="admin">الإدارة التجريبية</button></nav><button class="btn secondary" id="cartOpen">السلة <span id="cartCount">0</span></button></header>
-<main class="shell">
-<section id="storeView">
-<div class="hero"><div><span class="eyebrow">منشأ واضح • تحميص بعناية • تجربة مختلفة</span><h1>اكتشف قهوتك<br>على ذوقك.</h1><p>تصفح المحاصيل، تعرّف على تفاصيلها، واختر ما يناسب طريقة تحضيرك. تعرّف على المحاصيل وتفاصيلها، ثم جرّب رحلة الطلب. الطلبات في هذه النسخة تجريبية ومحفوظة على جهازك فقط.</p><button class="btn" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">اكتشف المحاصيل</button></div><div class="hero-art">☕</div></div>
-<section class="section" id="catalog"><div class="sectionhead"><div><h2>محاصيلنا</h2><div class="muted">الأسعار والعملة وحالة التوفر تختلف حسب المنتج.</div></div><span class="muted" id="productCount"></span></div>
-<div class="filters"><select id="currencyFilter"><option value="all">كل العملات</option><option value="YER">الريال اليمني</option><option value="SAR">الريال السعودي</option></select><select id="originFilter"><option value="all">كل المناشئ</option><option>إثيوبيا</option><option>البرازيل</option><option>أوغندا</option></select><select id="availabilityFilter"><option value="all">كل الحالات</option><option value="available">متوفر فقط</option></select></div><div class="grid" id="productGrid"></div></section>
+<div class="announcement"><div class="container announcement-inner"><span>قهوة مختصة، تبدأ من اختيار المصدر بعناية</span><a href="#catalog">اكتشف المحاصيل <b>←</b></a></div></div>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#home" aria-label="أصل - الصفحة الرئيسية"><img src="./ASL_logo.png" alt="شعار أصل للقهوة"></a>
+    <nav class="main-nav" id="mainNav" aria-label="التنقل الرئيسي">
+      <a class="nav-link active" href="#home">الرئيسية</a>
+      <a class="nav-link" href="#catalog">المتجر</a>
+      <a class="nav-link" href="#explorer">مستكشف القهوة</a>
+      <a class="nav-link" href="#story">عن أصل</a>
+      <a class="nav-link admin-link" href="#admin">الإدارة</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-button theme-button" id="themeToggle" type="button" aria-label="تفعيل الوضع الليلي">☾</button>
+      <button class="install-button" id="installApp" type="button"><span>↓</span> تثبيت التطبيق</button>
+      <button class="cart-button" id="cartOpen" type="button"><span class="cart-icon">⌑</span><span>السلة</span><b id="cartCount">0</b></button>
+      <button class="icon-button mobile-menu" id="mobileMenu" type="button" aria-label="فتح القائمة" aria-expanded="false">☰</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="hero-section" id="home">
+  <div class="hero-carousel" id="heroCarousel" aria-roledescription="carousel" aria-label="عروض أصل">
+    <article class="hero-slide active" style="--slide-image:url('https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=2000&q=85')" aria-label="قهوة مختصة">
+      <div class="hero-shade"></div><div class="container hero-content">
+        <span class="hero-kicker">ASL COFFEE · SPECIALTY SELECTION</span>
+        <h1>القهوة الجيدة<br><em>تبدأ من الأصل.</em></h1>
+        <p>محاصيل مختارة بعناية، وتفاصيل تستحق أن تُكتشف. اختر قهوتك القادمة من عالم النكهات.</p>
+        <div class="hero-actions"><a class="button button-light" href="#catalog">تسوق المحاصيل <span>←</span></a><a class="hero-text-link" href="#explorer">اكتشف ذوقك أولًا</a></div>
+      </div>
+    </article>
+    <article class="hero-slide" style="--slide-image:url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=2000&q=85')" aria-label="اكتشف محاصيل القهوة">
+      <div class="hero-shade"></div><div class="container hero-content">
+        <span class="hero-kicker">A WORLD OF FLAVOUR</span>
+        <h1>كل محصول<br><em>له حكاية.</em></h1>
+        <p>منشأ، معالجة، تحميص وإيحاءات نكهية. تفاصيل تساعدك تختار بفهم ومتعة.</p>
+        <div class="hero-actions"><a class="button button-light" href="#explorer">ابدأ الاستكشاف <span>←</span></a><a class="hero-text-link" href="#story">تعرف على أصل</a></div>
+      </div>
+    </article>
+    <article class="hero-slide" style="--slide-image:url('https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=2000&q=85')" aria-label="تجربة قهوة أصل">
+      <div class="hero-shade"></div><div class="container hero-content">
+        <span class="hero-kicker">YOUR DAILY COFFEE RITUAL</span>
+        <h1>ذوقك يستحق<br><em>اختيارًا مختلفًا.</em></h1>
+        <p>تصفح مجموعتنا، قارن النكهات، واعثر على المحصول الأقرب إلى طريقتك في الاستمتاع بالقهوة.</p>
+        <div class="hero-actions"><a class="button button-light" href="#catalog">شاهد المجموعة <span>←</span></a><a class="hero-text-link" href="#explorer">رشّح لي قهوتي</a></div>
+      </div>
+    </article>
+    <div class="hero-bottom container">
+      <div class="hero-dots" aria-label="اختيار البنر"><button class="active" data-slide-dot type="button" aria-label="البنر الأول" aria-current="true"></button><button data-slide-dot type="button" aria-label="البنر الثاني"></button><button data-slide-dot type="button" aria-label="البنر الثالث"></button></div>
+      <div class="hero-arrows"><button id="prevSlide" type="button" aria-label="البنر السابق">←</button><button id="nextSlide" type="button" aria-label="البنر التالي">→</button></div>
+    </div>
+  </div>
 </section>
-<section id="explorerView" class="hide section"><div class="sectionhead"><div><h2>مستكشف القهوة</h2><p class="muted">اختر النكهة الأقرب لك وسنرشح لك من المنتجات المنشورة والمتوفرة فقط.</p></div></div><div class="panel"><div class="formgrid"><div class="field"><label>ما النكهات التي تفضلها؟</label><select id="taste"><option value="all">لا تفضيل محدد</option><option value="فاكهية">فاكهية</option><option value="شوكولاتة">شوكولاتة ومكسرات</option><option value="زهور">زهرية</option></select></div><div class="field"><label>عملة الشراء</label><select id="exploreCurrency"><option value="all">أي عملة</option><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option></select></div></div><button class="btn" style="margin-top:15px" id="recommendBtn">اعرض ترشيحاتي</button><div id="recommendations" class="grid" style="margin-top:18px"></div></div></section>
-<section id="adminView" class="hide section"><div class="adminhead"><div><h2 style="margin:0">لوحة إدارة أصل</h2><p class="muted">بيانات محلية تجريبية على هذا المتصفح فقط.</p></div><button class="btn secondary" id="resetDemo">إعادة بيانات التجربة</button></div><div class="adminbanner"><strong>تنبيه مهم:</strong> هذه ليست لوحة محمية ولا تستخدم لإدارة متجر حي. لا توجد مصادقة أو مزامنة أو تخزين مركزي في هذه النسخة. لا تضع بيانات عملاء حقيقية هنا.</div>
-<div class="tabs"><button class="tab active" data-admin="overview">نظرة عامة</button><button class="tab" data-admin="products">المنتجات والمخزون</button><button class="tab" data-admin="orders">الطلبات</button><button class="tab" data-admin="discounts">أكواد الخصم</button></div>
-<div id="overviewPanel"><div class="stats" id="stats"></div><div class="panel"><h3>أحدث الطلبات</h3><div id="recentOrders"></div></div></div>
-<div id="productsPanel" class="hide"><div class="sectionhead"><div><h3>إدارة المنتجات</h3><p class="muted">يمكنك إضافة منتج أو تعديله أو إخفاؤه أو تغيير مخزونه.</p></div><button class="btn" id="addProduct">+ إضافة منتج</button></div><div class="panel tablewrap"><table><thead><tr><th>المنتج</th><th>السعر</th><th>العملة</th><th>المخزون</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="adminProducts"></tbody></table></div></div>
-<div id="ordersPanel" class="hide"><div class="panel tablewrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>التاريخ</th><th>الإجمالي</th><th>الكود</th><th>الحالة</th><th>تحديث الحالة</th></tr></thead><tbody id="adminOrders"></tbody></table></div></div>
-<div id="discountsPanel" class="hide"><div class="sectionhead"><div><h3>أكواد الخصم والمؤثرين</h3><p class="muted">خصم نسبي أو مبلغ ثابت، مع ربط الكود باسم المؤثر.</p></div><button class="btn" id="addDiscount">+ إنشاء كود</button></div><div class="panel tablewrap"><table><thead><tr><th>الكود</th><th>المؤثر</th><th>الخصم</th><th>الاستخدام</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="adminDiscounts"></tbody></table></div></div>
+
+<section class="value-strip container reveal">
+  <div class="value-item"><span class="value-icon">✦</span><div><strong>اختيار بعناية</strong><small>محاصيل مختارة بتفاصيلها</small></div></div>
+  <div class="value-item"><span class="value-icon">◌</span><div><strong>تجربة واضحة</strong><small>اعرف ما الذي تشربه</small></div></div>
+  <div class="value-item"><span class="value-icon">⌁</span><div><strong>ذوقك أولًا</strong><small>اكتشف ما يناسبك</small></div></div>
+</section>
+
+<section class="section catalog-section" id="catalog">
+  <div class="container">
+    <div class="section-heading reveal"><div><span class="section-overline">THE COLLECTION</span><h2>محاصيل <em>أصل</em></h2><p>تصفح مجموعتنا واكتشف ما يناسب لحظتك القادمة.</p></div><span class="product-count" id="productCount"></span></div>
+    <div class="catalog-toolbar reveal">
+      <label class="search-box"><span>⌕</span><input id="productSearch" type="search" placeholder="ابحث عن محصول أو منشأ..." autocomplete="off"><kbd>⌘ K</kbd></label>
+      <div class="filter-control">
+        <button class="filter-trigger" id="originFilterBtn" type="button" aria-expanded="false" aria-controls="originFilterMenu"><span class="filter-trigger-icon">⌖</span><span><small>تصفية حسب</small><strong id="originFilterLabel">كل المناشئ</strong></span><b>⌄</b></button>
+        <div class="filter-popover" id="originFilterMenu">
+          <div class="popover-heading"><strong>المنشأ</strong><small>اختر بلد المحصول</small></div>
+          <button type="button" data-origin="all" class="selected"><span>كل المناشئ</span><i>✓</i></button>
+          <button type="button" data-origin="إثيوبيا"><span>إثيوبيا</span><i>✓</i></button>
+          <button type="button" data-origin="البرازيل"><span>البرازيل</span><i>✓</i></button>
+          <button type="button" data-origin="أوغندا"><span>أوغندا</span><i>✓</i></button>
+          <button type="button" data-origin="اليمن"><span>اليمن</span><i>✓</i></button>
+        </div>
+      </div>
+      <div class="filter-control">
+        <button class="filter-trigger" id="stockFilterBtn" type="button" aria-expanded="false" aria-controls="stockFilterMenu"><span class="filter-trigger-icon">◉</span><span><small>التوفر</small><strong id="stockFilterLabel">كل الحالات</strong></span><b>⌄</b></button>
+        <div class="filter-popover stock-popover" id="stockFilterMenu">
+          <div class="popover-heading"><strong>حالة التوفر</strong><small>اعرض المحاصيل المتاحة</small></div>
+          <button type="button" data-stock="all" class="selected"><span>كل الحالات</span><i>✓</i></button>
+          <button type="button" data-stock="available"><span>المتوفر فقط</span><i>✓</i></button>
+        </div>
+      </div>
+    </div>
+    <div class="product-grid" id="productGrid"></div>
+  </div>
+</section>
+
+<section class="section explorer-section" id="explorer">
+  <div class="container explorer-layout">
+    <div class="explorer-intro reveal"><span class="section-overline">FIND YOUR FLAVOUR</span><h2>قهوتك تبدأ<br>من <em>ذوقك.</em></h2><p>لسنا جميعًا نحب النكهة نفسها. أخبرنا بما تميل إليه، ودعنا نرشدك إلى محاصيل قد تناسب ذائقتك.</p><div class="explorer-mark">ASL <span>✳</span> COFFEE</div></div>
+    <div class="explorer-picker reveal"><div class="picker-top"><span>01 / اختر تفضيلك</span><small>ما النكهات الأقرب إليك؟</small></div>
+      <div class="taste-options">
+        <button class="taste-chip active" data-taste="all" type="button"><span>✧</span><strong>كل النكهات</strong><small>دعني أكتشف</small></button>
+        <button class="taste-chip" data-taste="فاكهية" type="button"><span>◉</span><strong>فاكهية</strong><small>انتعاش وحيوية</small></button>
+        <button class="taste-chip" data-taste="شوكولاتة" type="button"><span>◈</span><strong>شوكولاتة ومكسرات</strong><small>حلاوة وقوام</small></button>
+        <button class="taste-chip" data-taste="زهور" type="button"><span>✿</span><strong>زهرية</strong><small>رائحة رقيقة</small></button>
+      </div>
+      <button class="button button-dark recommend-button" id="recommendBtn" type="button">اعرض المحاصيل المناسبة <span>←</span></button>
+      <div id="recommendations" class="recommendations-grid"></div>
+    </div>
+  </div>
+</section>
+
+<section class="story-section section" id="story">
+  <div class="container story-grid">
+    <div class="story-art reveal"><div class="story-ring"></div><div class="story-copy"><span>ASL</span><small>COFFEE<br>ORIGIN MATTERS</small></div></div>
+    <div class="story-text reveal"><span class="section-overline">A LITTLE ABOUT US</span><h2>نؤمن أن الفرق<br>يكمن في <em>التفاصيل.</em></h2><p>في أصل، نرى القهوة أكثر من مجرد مشروب يومي. هي رحلة تبدأ من مصدر المحصول، وتمر بتفاصيل المعالجة والتحميص، وتنتهي في فنجان يستحق وقتك.</p><p>نختار محاصيلنا بعناية لنمنحك تجربة واضحة، بسيطة، وقريبة من ذوقك.</p><a class="text-link" href="#catalog">اكتشف مجموعتنا <span>←</span></a></div>
+  </div>
+</section>
+
+<section class="section admin-section" id="admin">
+  <div class="container">
+    <div class="admin-heading reveal"><div><span class="section-overline">STORE CONTROL · DEMO</span><h2>إدارة <em>المتجر</em></h2><p>من هنا يمكنك اختبار إضافة المنتجات وتحديد سعرها وعملتها وإدارة المخزون.</p></div><button class="btn secondary" id="resetDemo" type="button">إعادة بيانات التجربة</button></div>
+    <div class="adminbanner"><strong>وضع المعاينة:</strong> البيانات تحفظ محليًا في هذا المتصفح فقط. هذه اللوحة غير محمية ولا ترسل طلبات حقيقية؛ لا تدخل بيانات عملاء فعلية.</div>
+    <div class="tabs"><button class="tab active" data-admin="overview" type="button">نظرة عامة</button><button class="tab" data-admin="products" type="button">المنتجات والمخزون</button><button class="tab" data-admin="orders" type="button">الطلبات</button><button class="tab" data-admin="discounts" type="button">أكواد الخصم</button></div>
+    <div id="overviewPanel"><div class="stats" id="stats"></div><div class="panel"><h3>أحدث الطلبات</h3><div id="recentOrders"></div></div></div>
+    <div id="productsPanel" class="hide"><div class="sectionhead"><div><h3>إدارة المنتجات</h3><p class="muted">أضف المنتجات وعدّل السعر والعملة والمخزون.</p></div><button class="btn" id="addProduct" type="button">+ إضافة منتج</button></div><div class="panel tablewrap"><table><thead><tr><th>المنتج</th><th>السعر</th><th>العملة</th><th>المخزون</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="adminProducts"></tbody></table></div></div>
+    <div id="ordersPanel" class="hide"><div class="panel tablewrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>التاريخ</th><th>الإجمالي</th><th>الكود</th><th>الحالة</th><th>تحديث الحالة</th></tr></thead><tbody id="adminOrders"></tbody></table></div></div>
+    <div id="discountsPanel" class="hide"><div class="sectionhead"><div><h3>أكواد الخصم والمؤثرين</h3><p class="muted">تابع استخدام الأكواد واربطها بالمؤثرين.</p></div><button class="btn" id="addDiscount" type="button">+ إنشاء كود</button></div><div class="panel tablewrap"><table><thead><tr><th>الكود</th><th>المؤثر</th><th>الخصم</th><th>الاستخدام</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="adminDiscounts"></tbody></table></div></div>
+  </div>
 </section>
 </main>
-<footer><div class="shell">أصل | ASL Coffee — نموذج أولي لاختبار تجربة المتجر قبل اعتماد البنية الخلفية.</div></footer>
-<div id="modalRoot"></div><div id="toast" class="toast hide"></div>
-<script>
-const KEY='asl_mvp_v1';
-const seed={
- products:[
- {id:'ASL-001',name:'إثيوبيا سيداما',origin:'إثيوبيا',process:'مغسولة',roast:'خفيف',notes:['زهور','فاكهية'],weight:250,price:8500,currency:'YER',stock:12,active:true,desc:'قهوة مشرقة بإيحاءات زهرية وفاكهية، مناسبة للقهوة المقطرة.'},
- {id:'ASL-002',name:'البرازيل سانتوس',origin:'البرازيل',process:'مجففة',roast:'متوسط',notes:['شوكولاتة','مكسرات'],weight:250,price:48,currency:'SAR',stock:8,active:true,desc:'قوام متوازن وحلاوة لطيفة مع الشوكولاتة والمكسرات.'},
- {id:'ASL-003',name:'أوغندا بوجيسو',origin:'أوغندا',process:'طبيعية',roast:'متوسط',notes:['شوكولاتة','فاكهية'],weight:250,price:7200,currency:'YER',stock:0,active:true,desc:'قوام ممتلئ ونكهات عميقة لمحبي القهوة الغنية.'}
- ],
- orders:[],
- discounts:[
- {id:'DISC-01',code:'ASL10',influencer:'تجربة المؤثر',type:'percent',value:10,active:true,uses:0,limit:20}
- ],
- cart:[]
-};
-let db=load();
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||structuredClone(seed)}catch(e){return structuredClone(seed)}}
-function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
-function money(n,c){return new Intl.NumberFormat('ar').format(n)+' '+(c==='YER'?'ر.ي':'ر.س')}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function toast(s){let el=document.getElementById('toast');el.textContent=s;el.classList.remove('hide');setTimeout(()=>el.classList.add('hide'),2600)}
-function activeProducts(){return db.products.filter(p=>p.active)}
-function productCard(p){let out=p.stock<=0;return '<article class="product"><div class="productvisual"><span>'+(p.origin==='إثيوبيا'?'🌺':p.origin==='البرازيل'?'🍫':'🌿')+'</span><b class="stocktag '+(out?'out':'')+'">'+(out?'نفدت الكمية':'متوفر')+'</b></div><div class="productbody"><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.origin)+' · '+esc(p.process)+' · '+p.weight+' جم</div><div class="productmeta">'+p.notes.map(n=>'<span class="chip">'+esc(n)+'</span>').join('')+'</div><p class="muted">'+esc(p.desc)+'</p><div class="productfoot"><span class="price">'+money(p.price,p.currency)+'</span><button class="btn" '+(out?'disabled':'')+' onclick="addCart(\''+p.id+'\')">أضف للسلة</button></div></div></article>'}
-function renderStore(){let cur=document.getElementById('currencyFilter').value,org=document.getElementById('originFilter').value,av=document.getElementById('availabilityFilter').value;let ps=activeProducts().filter(p=>(cur==='all'||p.currency===cur)&&(org==='all'||p.origin===org)&&(av!=='available'||p.stock>0));document.getElementById('productGrid').innerHTML=ps.length?ps.map(productCard).join(''):'<div class="empty">لا توجد منتجات مطابقة للفلاتر.</div>';document.getElementById('productCount').textContent=ps.length+' منتجات';document.getElementById('cartCount').textContent=db.cart.reduce((a,x)=>a+x.qty,0)}
-function addCart(id){let p=db.products.find(x=>x.id===id);if(!p||!p.active||p.stock<=0)return toast('هذا المنتج غير متوفر حاليًا');if(db.cart.length&&db.cart.some(x=>{let q=db.products.find(p=>p.id===x.id);return q&&q.currency!==p.currency}))return toast('لا يمكن جمع عملتين في سلة واحدة. أنهِ السلة الحالية أولًا.');let line=db.cart.find(x=>x.id===id);if(line){if(line.qty>=p.stock)return toast('الكمية المطلوبة تتجاوز المخزون');line.qty++}else db.cart.push({id,qty:1});save();toast('تمت إضافة المنتج إلى السلة')}
-function showCart(){let root=document.getElementById('modalRoot');let lines=db.cart.map(x=>({x,p:db.products.find(p=>p.id===x.id)})).filter(z=>z.p);let cur=lines[0]?.p.currency;let subtotal=lines.reduce((s,z)=>s+z.p.price*z.x.qty,0);root.innerHTML='<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modalhead"><h3>سلة مشترياتك</h3><button class="close" onclick="closeModal()">×</button></div>'+(lines.length?lines.map(z=>'<div class="cartline"><div><strong>'+esc(z.p.name)+'</strong><div class="muted">'+money(z.p.price,z.p.currency)+'</div></div><div class="qty"><button onclick="changeQty(\''+z.p.id+'\',-1)">−</button>'+z.x.qty+'<button onclick="changeQty(\''+z.p.id+'\',1)">+</button><button class="btn danger" onclick="removeCart(\''+z.p.id+'\')">×</button></div></div>').join(''):'<div class="empty">السلة فارغة.</div>')+(lines.length?'<div class="totalrow"><span>الإجمالي قبل الخصم</span><strong>'+money(subtotal,cur)+'</strong></div><button class="btn" style="width:100%;margin-top:12px" onclick="showCheckout()">متابعة إتمام الطلب</button>':'')+'</div></div>'}
-function closeModal(){document.getElementById('modalRoot').innerHTML=''}
-function changeQty(id,d){let l=db.cart.find(x=>x.id===id),p=db.products.find(x=>x.id===id);if(!l)return;if(d>0&&l.qty>=p.stock)return toast('لا توجد كمية إضافية');l.qty+=d;if(l.qty<=0)db.cart=db.cart.filter(x=>x.id!==id);save();showCart()}
-function removeCart(id){db.cart=db.cart.filter(x=>x.id!==id);save();showCart()}
-function showCheckout(){let lines=db.cart.map(x=>({x,p:db.products.find(p=>p.id===x.id)})).filter(z=>z.p);if(!lines.length)return;let cur=lines[0].p.currency,sub=lines.reduce((s,z)=>s+z.p.price*z.x.qty,0);document.getElementById('modalRoot').innerHTML='<div class="modalback"><div class="modal"><div class="modalhead"><h3>بيانات الطلب التجريبي</h3><button class="close" onclick="showCart()">×</button></div><div class="notice">هذه تجربة محلية. لن يتم إرسال الطلب إلى المتجر أو حفظه في Google Sheets.</div><form id="checkoutForm" class="formgrid"><div class="field"><label>الاسم</label><input name="name" required maxlength="70"></div><div class="field"><label>رقم الهاتف</label><input name="phone" required maxlength="20"></div><div class="field"><label>المدينة / المنطقة</label><input name="city" required maxlength="70"></div><div class="field"><label>العنوان التفصيلي</label><input name="address" required maxlength="150"></div><div class="field full"><label>ملاحظات (اختياري)</label><textarea name="notes" maxlength="300"></textarea></div><div class="field full"><label>كود الخصم</label><input name="coupon" id="couponInput" placeholder="أدخل كودًا إن وجد"></div><div class="field full"><div class="totalrow"><span>المجموع</span><strong>'+money(sub,cur)+'</strong></div><div id="discountPreview" class="muted">الخصم يحسب بعد التحقق من الكود.</div></div><div class="field full"><button class="btn" type="submit">إنشاء طلب تجريبي</button></div></form></div></div>';document.getElementById('checkoutForm').addEventListener('submit',e=>{e.preventDefault();placeOrder(new FormData(e.target),cur,sub)})}
-function calcCoupon(code,sub,cur){let c=db.discounts.find(x=>x.code.toUpperCase()===String(code).trim().toUpperCase()&&x.active&&x.uses<x.limit);if(!code)return {discount:0,coupon:null};if(!c)return {error:'الكود غير صالح أو انتهى حد استخدامه'};let d=c.type==='percent'?Math.round(sub*c.value/100):c.value;if(d>sub)d=sub;return {discount:d,coupon:c}}
-function placeOrder(fd,cur,sub){let coupon=calcCoupon(fd.get('coupon'),sub,cur);if(coupon.error)return toast(coupon.error);for(let l of db.cart){let p=db.products.find(x=>x.id===l.id);if(!p||!p.active||p.stock<l.qty)return toast('تغير المخزون. راجع السلة قبل المتابعة.')}let order={id:'ASL-'+Date.now().toString().slice(-7),date:new Date().toLocaleString('ar'),name:fd.get('name'),phone:fd.get('phone'),city:fd.get('city'),address:fd.get('address'),notes:fd.get('notes'),currency:cur,subtotal:sub,discount:coupon.discount,total:sub-coupon.discount,coupon:coupon.coupon?.code||'',influencer:coupon.coupon?.influencer||'',status:'new',items:db.cart.map(l=>{let p=db.products.find(x=>x.id===l.id);return {name:p.name,price:p.price,qty:l.qty,id:p.id}})};db.cart.forEach(l=>{let p=db.products.find(x=>x.id===l.id);p.stock-=l.qty});if(coupon.coupon)coupon.coupon.uses++;db.orders.unshift(order);db.cart=[];save();document.getElementById('modalRoot').innerHTML='<div class="modalback"><div class="modal" style="text-align:center"><div style="font-size:55px">✓</div><h2>تم إنشاء طلب تجريبي</h2><p>رقم الطلب: <strong>'+order.id+'</strong></p><p class="muted">لم يتم إرسال الطلب فعليًا. يمكنك رؤيته في لوحة الإدارة التجريبية.</p><button class="btn" onclick="closeModal();switchView(\'admin\');selectAdmin(\'orders\')">عرض الطلب في الإدارة</button></div></div>';renderAll()}
-function renderExplorer(){let taste=document.getElementById('taste').value,cur=document.getElementById('exploreCurrency').value;let ps=activeProducts().filter(p=>p.stock>0&&(taste==='all'||p.notes.includes(taste))&&(cur==='all'||p.currency===cur));document.getElementById('recommendations').innerHTML=ps.length?ps.map(productCard).join(''):'<div class="empty">لم نجد محصولًا متوفرًا يطابق اختياراتك. جرّب تفضيلًا آخر.</div>'}
-function selectAdmin(tab){document.querySelectorAll('[data-admin]').forEach(b=>b.classList.toggle('active',b.dataset.admin===tab));['overview','products','orders','discounts'].forEach(x=>document.getElementById(x+'Panel').classList.toggle('hide',x!==tab));renderAdmin()}
-function renderAdmin(){let total=db.orders.reduce((s,o)=>s+o.total,0);document.getElementById('stats').innerHTML=[['الطلبات',db.orders.length],['طلبات جديدة',db.orders.filter(o=>o.status==='new').length],['منتجات منشورة',activeProducts().length],['منتجات نفدت',activeProducts().filter(p=>p.stock<=0).length]].map(x=>'<div class="stat"><strong>'+x[1]+'</strong><span>'+x[0]+'</span></div>').join('');document.getElementById('recentOrders').innerHTML=db.orders.length?db.orders.slice(0,5).map(orderRow).join(''):'<div class="empty">لا توجد طلبات بعد. جرّب إنشاء طلب من المتجر.</div>';document.getElementById('adminProducts').innerHTML=db.products.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><div class="muted">'+p.id+'</div></td><td>'+money(p.price,p.currency)+'</td><td>'+p.currency+'</td><td>'+p.stock+'</td><td><span class="status">'+(p.active?'منشور':'مخفي')+(p.stock<=0?' · نفدت':'')+'</span></td><td><div class="actions"><button class="btn secondary" onclick="editProduct(\''+p.id+'\')">تعديل</button><button class="btn outline" onclick="toggleProduct(\''+p.id+'\')">'+(p.active?'إخفاء':'نشر')+'</button></div></td></tr>').join('');document.getElementById('adminOrders').innerHTML=db.orders.map(orderRow).join('')||'<tr><td colspan="7">لا توجد طلبات.</td></tr>';document.getElementById('adminDiscounts').innerHTML=db.discounts.map(c=>'<tr><td><strong>'+esc(c.code)+'</strong></td><td>'+esc(c.influencer||'—')+'</td><td>'+(c.type==='percent'?c.value+'%':c.value)+'</td><td>'+c.uses+' / '+c.limit+'</td><td>'+(c.active?'نشط':'متوقف')+'</td><td><button class="btn secondary" onclick="toggleDiscount(\''+c.id+'\')">تبديل الحالة</button></td></tr>').join('')||'<tr><td colspan="6">لا توجد أكواد.</td></tr>'}
-function orderRow(o){return '<tr><td><strong>'+o.id+'</strong></td><td>'+esc(o.name)+'<div class="muted">'+esc(o.phone)+'</div></td><td>'+o.date+'</td><td>'+money(o.total,o.currency)+'</td><td>'+esc(o.coupon||'—')+'</td><td><span class="status '+o.status+'">'+statusName(o.status)+'</span></td><td><select onchange="updateOrder(\''+o.id+'\',this.value)">'+[['new','جديد'],['confirmed','مؤكد'],['preparing','قيد التجهيز'],['shipped','تم الشحن'],['delivered','تم التسليم'],['cancelled','ملغي']].map(x=>'<option value="'+x[0]+'" '+(o.status===x[0]?'selected':'')+'>'+x[1]+'</option>').join('')+'</select></td></tr>'}
-function statusName(s){return ({new:'جديد',confirmed:'مؤكد',preparing:'قيد التجهيز',shipped:'تم الشحن',delivered:'تم التسليم',cancelled:'ملغي'})[s]||s}
-function updateOrder(id,s){let o=db.orders.find(x=>x.id===id);if(o)o.status=s;save();toast('تم تحديث حالة الطلب في بيانات التجربة')}
-function toggleProduct(id){let p=db.products.find(x=>x.id===id);p.active=!p.active;save()}
-function toggleDiscount(id){let c=db.discounts.find(x=>x.id===id);c.active=!c.active;save()}
-function productForm(p={}){let edit=!!p.id;document.getElementById('modalRoot').innerHTML='<div class="modalback"><div class="modal"><div class="modalhead"><h3>'+(edit?'تعديل منتج':'إضافة منتج')+'</h3><button class="close" onclick="closeModal()">×</button></div><form id="productForm" class="formgrid"><div class="field"><label>اسم المنتج</label><input name="name" required value="'+esc(p.name||'')+'"></div><div class="field"><label>المنشأ</label><select name="origin">'+['إثيوبيا','البرازيل','أوغندا','اليمن','أخرى'].map(x=>'<option '+(p.origin===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="field"><label>المعالجة</label><input name="process" value="'+esc(p.process||'')+'" required></div><div class="field"><label>درجة التحميص</label><input name="roast" value="'+esc(p.roast||'متوسط')+'"></div><div class="field"><label>الوزن بالجرام</label><input name="weight" type="number" min="1" value="'+(p.weight||250)+'" required></div><div class="field"><label>السعر</label><input name="price" type="number" min="1" value="'+(p.price||'')+'" required></div><div class="field"><label>العملة</label><select name="currency"><option value="YER" '+(p.currency==='YER'?'selected':'')+'>ريال يمني</option><option value="SAR" '+(p.currency==='SAR'?'selected':'')+'>ريال سعودي</option></select></div><div class="field"><label>المخزون</label><input name="stock" type="number" min="0" value="'+(p.stock??0)+'" required></div><div class="field full"><label>الإيحاءات (افصل بينها بفاصلة)</label><input name="notes" value="'+esc((p.notes||[]).join('،'))+'"></div><div class="field full"><label>الوصف</label><textarea name="desc">'+esc(p.desc||'')+'</textarea></div><div class="field full"><button class="btn">حفظ المنتج في التجربة</button></div></form></div></div>';document.getElementById('productForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target),data={name:f.get('name'),origin:f.get('origin'),process:f.get('process'),roast:f.get('roast'),weight:+f.get('weight'),price:+f.get('price'),currency:f.get('currency'),stock:+f.get('stock'),notes:f.get('notes').split(/[،,]/).map(x=>x.trim()).filter(Boolean),desc:f.get('desc'),active:p.active??true};if(edit)Object.assign(p,data);else db.products.push({id:'ASL-'+String(Date.now()).slice(-6),...data});save();closeModal();toast('تم حفظ المنتج محليًا')})}
-function editProduct(id){let p=db.products.find(x=>x.id===id);if(p)productForm(p)}
-function showDiscountForm(){document.getElementById('modalRoot').innerHTML='<div class="modalback"><div class="modal"><div class="modalhead"><h3>إنشاء كود خصم</h3><button class="close" onclick="closeModal()">×</button></div><form id="discountForm" class="formgrid"><div class="field"><label>الكود</label><input name="code" required maxlength="20" placeholder="HASAN10"></div><div class="field"><label>اسم المؤثر</label><input name="influencer" placeholder="اسم المؤثر"></div><div class="field"><label>نوع الخصم</label><select name="type"><option value="percent">نسبة مئوية</option><option value="fixed">مبلغ ثابت</option></select></div><div class="field"><label>قيمة الخصم</label><input name="value" type="number" min="1" required></div><div class="field"><label>حد الاستخدام</label><input name="limit" type="number" min="1" value="50" required></div><div class="field full"><button class="btn">إنشاء الكود</button></div></form></div></div>';document.getElementById('discountForm').addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target),code=f.get('code').trim().toUpperCase();if(db.discounts.some(x=>x.code===code))return toast('هذا الكود موجود بالفعل');db.discounts.push({id:'DISC-'+Date.now(),code,influencer:f.get('influencer'),type:f.get('type'),value:+f.get('value'),limit:+f.get('limit'),uses:0,active:true});save();closeModal();toast('تم إنشاء الكود محليًا')})}
-function renderAll(){renderStore();renderAdmin()}
-function switchView(v){['store','explorer','admin'].forEach(x=>document.getElementById(x+'View').classList.toggle('hide',x!==v));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='admin')renderAdmin();window.scrollTo({top:0,behavior:'smooth'})}
-document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
-document.querySelectorAll('[data-admin]').forEach(b=>b.addEventListener('click',()=>selectAdmin(b.dataset.admin)));
-['currencyFilter','originFilter','availabilityFilter'].forEach(id=>document.getElementById(id).addEventListener('change',renderStore));
-document.getElementById('cartOpen').addEventListener('click',showCart);
-document.getElementById('recommendBtn').addEventListener('click',renderExplorer);
-document.getElementById('addProduct').addEventListener('click',()=>productForm());
-document.getElementById('addDiscount').addEventListener('click',showDiscountForm);
-document.getElementById('resetDemo').addEventListener('click',()=>{if(confirm('سيتم حذف بيانات التجربة الحالية وإعادتها للبداية. هل تريد المتابعة؟')){db=structuredClone(seed);save();toast('تمت إعادة بيانات التجربة')}});
-renderAll();
-</script>
-<script src="script.js" defer></script>
+
+<footer class="site-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./ASL_logo.png" alt="أصل"><span>القهوة تبدأ من الأصل.</span></div><div class="footer-links"><a href="#home">الرئيسية</a><a href="#catalog">المتجر</a><a href="#explorer">مستكشف القهوة</a><a href="#story">عن أصل</a></div><small>© 2026 ASL Coffee · جميع الحقوق محفوظة</small></div></footer>
+<div id="modalRoot"></div><div id="toast" class="toast hide" role="status" aria-live="polite"></div>
+<script src="./script.js" defer></script>
 </body>
 </html>
