@@ -12,3 +12,17 @@
 .image-draft-list{display:grid;gap:8px}.image-draft-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:7px;padding:12px}.image-draft-meta strong,.image-draft-meta small{display:block}.image-draft-meta strong{font-size:10px;overflow-wrap:anywhere}.image-draft-meta small{font-size:8px;color:var(--muted)}
 [hidden]{display:none!important}
 @media(max-width:620px){.image-upload-grid{grid-template-columns:1fr}.image-upload-field:nth-child(3){grid-column:auto}.image-draft-row{align-items:flex-start;flex-direction:column}.image-actions{max-width:none}.image-actions .primary-btn{width:100%}}
+
+/* Google Sheets product editor */
+.admin-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:12px}
+.admin-editor-grid>label{display:grid;gap:6px;font-size:10px;font-weight:700;color:var(--text)}
+.admin-editor-grid input,.admin-editor-grid select,.admin-editor-grid textarea{width:100%;min-width:0;border:1px solid var(--line);background:#fffdf9;color:var(--text);border-radius:6px;padding:10px;font:inherit;font-size:11px}
+.admin-editor-grid .editor-wide{grid-column:1/-1}
+.admin-editor-grid .editor-check{display:flex;align-items:center;gap:8px}
+.admin-editor-grid .editor-check input{width:auto;accent-color:var(--brand)}
+.admin-editor-grid .editor-actions{display:flex;align-items:end}
+.admin-editor-grid .editor-actions .primary-btn{max-width:230px;cursor:pointer}
+.admin-row-actions{display:flex;gap:10px}
+.admin-row-actions button{cursor:pointer;background:none;border:0;font:inherit;font-size:9px}
+#productAuthHint{font-size:11px;line-height:1.9}
+@media(max-width:620px){.admin-editor-grid{grid-template-columns:1fr}.admin-editor-grid .editor-wide{grid-column:auto}.admin-editor-grid .editor-actions .primary-btn{max-width:none}}
