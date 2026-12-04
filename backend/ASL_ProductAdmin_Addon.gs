@@ -35,6 +35,7 @@ function aslHandleProductAdminAction_(body) {
  */
 function aslGetAdminCatalog_() {
   return {
+    ok: true,
     products: rowsAsObjects_('Products'),
     variants: rowsAsObjects_('ProductVariants'),
     images: rowsAsObjects_('ProductImages'),
