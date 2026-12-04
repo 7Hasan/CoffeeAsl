@@ -12,6 +12,7 @@
     <div class="side-label">مساحة العمل</div>
     <button class="side-link active" data-tab="overview">◫ <span>نظرة عامة</span></button>
     <button class="side-link" data-tab="products">▦ <span>المحاصيل والمخزون</span></button>
+    <button class="side-link" data-tab="images">▧ <span>صور المنتجات</span></button>
     <button class="side-link" data-tab="orders">▤ <span>الطلبات</span></button>
     <button class="side-link" data-tab="discounts">◇ <span>أكواد المؤثرين</span></button>
     <button class="side-link" data-tab="taste">✳ <span>تحليل ذوق العملاء</span></button>
@@ -29,6 +30,48 @@
       <div class="panel"><div class="panel-head"><div><span class="eyebrow">LATEST ACTIVITY</span><h3>آخر الطلبات</h3></div><button class="text-btn" data-goto="orders">عرض الكل ←</button></div><div class="table-wrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>المنتجات</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody id="recentOrders"></tbody></table></div></div>
     </section>
     <section id="products" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">PRODUCT PERFORMANCE</span><h2>المحاصيل والمخزون</h2><p>قارن المنتجات حسب الطلب، وراجع توفر المخزون.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>المحصول</th><th>المنشأ</th><th>السعر</th><th>العملة</th><th>المخزون</th><th>الكمية المطلوبة</th><th>الحالة</th></tr></thead><tbody id="productsTable"></tbody></table></div></div></section>
+    <section id="images" class="tab-panel">
+      <div class="section-intro"><div><span class="eyebrow">PRODUCT MEDIA LIBRARY</span><h2>صور المنتجات</h2><p>ارفع الصور كمسودات خاصة، ثم انشر الصورة المعتمدة إلى متجر أصل.</p></div></div>
+      <div class="panel image-security-note">
+        <strong>كيف تعمل الخصوصية؟</strong>
+        <p>الصور المرفوعة تحفظ أولاً في مجلد Google Drive خاص. لا تصبح متاحة للزوار إلا بعد نشرها، وعند النشر يُنشأ ملف عام للعرض داخل GitHub Pages ويُحفظ رابطه في Google Sheets.</p>
+      </div>
+      <div class="panel" id="imageAuthCard">
+        <div class="panel-head"><div><span class="eyebrow">ADMIN AUTHENTICATION</span><h3>تسجيل الدخول لإدارة الصور</h3></div><span class="panel-icon">⌑</span></div>
+        <form id="imageLoginForm" class="image-login-form">
+          <label for="imageAdminPassword">كلمة مرور إدارة الصور</label>
+          <input id="imageAdminPassword" type="password" autocomplete="current-password" required minlength="12" placeholder="أدخل كلمة المرور التي أعددتها في Apps Script">
+          <button class="primary-btn" type="submit">دخول آمن لإدارة الصور</button>
+        </form>
+        <p class="image-help">هذه المصادقة تخص أدوات الصور فقط. بقية أقسام لوحة المعاينة الحالية لا تزال تجريبية وليست نظام إدارة موثقاً.</p>
+      </div>
+      <div id="imageManager" hidden>
+        <div class="panel">
+          <div class="panel-head"><div><span class="eyebrow">PRIVATE IMAGE DRAFTS</span><h3>رفع صور جديدة</h3></div><button id="imageLogout" class="ghost-btn" type="button">تسجيل الخروج</button></div>
+          <div class="image-upload-grid">
+            <div class="image-upload-field">
+              <label for="imageProductSelect">المنتج المرتبط عند النشر</label>
+              <select id="imageProductSelect"><option value="">تحميل المنتجات...</option></select>
+            </div>
+            <div class="image-upload-field">
+              <label for="imageFiles">اختر الصور</label>
+              <input id="imageFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+            </div>
+            <div class="image-upload-field">
+              <label for="imageAlt">وصف الصور (اختياري)</label>
+              <input id="imageAlt" type="text" maxlength="180" placeholder="مثال: عبوة إثيوبيا سيداما - الواجهة الأمامية">
+            </div>
+            <label class="image-primary-option"><input id="imagePrimary" type="checkbox" checked> اجعل الصورة الرئيسية للمنتج عند النشر</label>
+          </div>
+          <div class="image-actions"><button id="uploadImagesBtn" class="primary-btn" type="button">رفع الصور كمسودات خاصة</button></div>
+          <div id="imageStatus" class="image-status" role="status" aria-live="polite"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><span class="eyebrow">PRIVATE STORAGE</span><h3>المسودات الخاصة</h3></div><button id="refreshImageDrafts" class="ghost-btn" type="button">تحديث</button></div>
+          <div id="imageDraftList" class="image-draft-list"><div class="empty">سجّل الدخول لعرض المسودات.</div></div>
+        </div>
+      </div>
+    </section>
     <section id="orders" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">ORDER MANAGEMENT</span><h2>الطلبات</h2><p>استعرض الطلبات التجريبية وحالاتها.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>التاريخ</th><th>عدد القطع</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
     <section id="discounts" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">INFLUENCER TRACKING</span><h2>أكواد المؤثرين</h2><p>استخدام الأكواد المرتبط بالطلبات المسجلة في هذا المتصفح.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>الكود</th><th>المؤثر</th><th>قيمة الخصم</th><th>مرات الاستخدام</th><th>الحالة</th></tr></thead><tbody id="discountsTable"></tbody></table></div></div></section>
     <section id="taste" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">CUSTOMER TASTE INSIGHTS</span><h2>تحليل ذوق العملاء</h2><p>ملخص اختيارات اختبار الذوق المسجلة محليًا. هذه البيانات لا تزال تجريبية.</p></div></div><div class="metric-grid" id="tasteMetrics"></div><div class="analytics-grid"><article class="panel"><div class="panel-head"><div><span class="eyebrow">POPULAR ANSWERS</span><h3>الاختيارات الأكثر شيوعًا</h3></div></div><div id="tasteBreakdown" class="rank-list"></div></article><article class="panel"><div class="panel-head"><div><span class="eyebrow">RECENT QUIZZES</span><h3>آخر نتائج الاختبار</h3></div></div><div id="recentQuizzes" class="rank-list"></div></article></div></section>
