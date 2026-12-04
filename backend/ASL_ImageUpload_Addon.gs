@@ -54,6 +54,13 @@ function aslHandleImageAction_(body) {
   const action = String(body && body.action || '');
   try {
     if (action === 'imageAdminLogin') return aslImageLogin_(body);
+
+    // Product administration shares the existing, server-validated image session.
+    if (action.indexOf('imageAdmin') === 0) {
+      aslRequireImageSession_(body.sessionToken);
+      return aslHandleProductAdminAction_(body);
+    }
+
     if (action === 'imageDraftUpload') {
       aslRequireImageSession_(body.sessionToken);
       return aslImageDraftUpload_(body);
