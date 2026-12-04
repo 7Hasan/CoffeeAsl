@@ -230,7 +230,18 @@ async function loadAdminCatalog() {
   } catch (error) {
     setProductAdminStatus(error.message, 'error');
     if (panel) panel.hidden = true;
-    if (hint) hint.hidden = false;
+    if (hint) {
+      hint.hidden = false;
+      const heading = hint.querySelector('strong');
+      const detail = hint.querySelector('.image-help');
+      if (heading) heading.textContent = 'تعذر تحميل بيانات المنتجات من Google Sheets.';
+      if (detail) {
+        detail.textContent = 'تفاصيل الخطأ: ' + (error && error.message ? error.message : String(error)) +
+          ' — تأكد من اتصال Apps Script ثم اضغط «تحديث البيانات» بعد معالجة السبب.';
+        detail.style.whiteSpace = 'normal';
+        detail.style.overflowWrap = 'anywhere';
+      }
+    }
   }
 }
 
