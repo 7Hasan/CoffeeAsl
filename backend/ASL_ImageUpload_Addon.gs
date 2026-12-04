@@ -3,8 +3,14 @@
  * Copy this file into the existing Google Apps Script project (Code.gs or a new .gs file).
  * Do not add tokens or passwords to this source file.
  *
- * After adding this file, add this line at the TOP of the existing routeRequest_(body):
- *   if (String(body && body.action || '').indexOf('image') === 0) return aslHandleImageAction_(body);
+ * After parsing the request body in the existing doPost(e), add this branch BEFORE
+ * the existing ASL_API_SECRET check and before routeRequest_(body):
+ *   if (String(body && body.action || '').indexOf('image') === 0) {
+ *     return jsonOutput_(aslHandleImageAction_(body));
+ *   }
+ *
+ * This is intentional: image actions use their own password/session validation and
+ * must not require exposing the general ASL_API_SECRET in the browser.
  *
  * Required Script Properties:
  *   ASL_IMAGE_ADMIN_PASSWORD  - strong private password (12+ characters)
