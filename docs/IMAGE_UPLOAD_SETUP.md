@@ -6,15 +6,15 @@ This add-on keeps unpublished originals in a private Google Drive folder. Publis
 
 Copy `ASL_ImageUpload_Addon.gs` into the existing Apps Script project as a new script file.
 
-At the very beginning of the existing `routeRequest_(body)` function, immediately after its opening brace, add:
+In the existing `doPost(e)`, find the line that parses the incoming JSON body (usually `const body = JSON.parse(e.postData.contents)`). Immediately AFTER that line, and BEFORE the existing `ASL_API_SECRET` validation and before `routeRequest_(body)`, add:
 
 ```javascript
 if (String(body && body.action || '').indexOf('image') === 0) {
-  return aslHandleImageAction_(body);
+  return jsonOutput_(aslHandleImageAction_(body));
 }
 ```
 
-Do not replace the existing `doGet`, `doPost`, `routeRequest_`, or any database functions.
+This branch is necessary because image actions have their own server-verified password and expiring session. Do not send the general `ASL_API_SECRET` to the browser. Do not replace the existing `doGet`, `doPost`, `routeRequest_`, or any database functions.
 
 ## 2. Create the private draft folder
 
