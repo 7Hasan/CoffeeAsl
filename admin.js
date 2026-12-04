@@ -100,6 +100,7 @@ document.getElementById('imageLoginForm').addEventListener('submit', async event
     showImageManager(true);
     await loadImageProducts();
     await loadImageDrafts();
+    await loadAdminCatalog();
     setImageStatus('تم تسجيل الدخول. الصور الجديدة ستبقى خاصة حتى تنشرها.', 'success');
   } catch (error) {
     setImageStatus(error.message, 'error');
@@ -187,3 +188,215 @@ if (imageSession()) {
 } else {
   showImageManager(false);
 }
+
+
+// ASL product administration — protected by the existing image session.
+let aslAdminCatalog = { products: [], variants: [], images: [], categories: [], origins: [] };
+let editingAdminVariantId = '';
+
+function setProductAdminStatus(message, type='info') {
+  const el = document.getElementById('productAdminStatus');
+  if (!el) return;
+  el.textContent = message;
+  el.dataset.type = type;
+}
+
+function makeAslId(prefix) {
+  const suffix = (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID().replace(/-/g, '').slice(0, 12)
+    : Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  return prefix + '-' + suffix.toUpperCase();
+}
+
+async function loadAdminCatalog() {
+  const panel = document.getElementById('productAdminPanel');
+  const hint = document.getElementById('productAuthHint');
+  if (!imageSession()) {
+    if (panel) panel.hidden = true;
+    if (hint) hint.hidden = false;
+    return;
+  }
+  setProductAdminStatus('جارٍ تحميل بيانات المنتجات من Google Sheets...');
+  try {
+    const result = await imageApi({
+      action: 'imageAdminCatalog',
+      sessionToken: imageSession()
+    });
+    aslAdminCatalog = result;
+    if (panel) panel.hidden = false;
+    if (hint) hint.hidden = true;
+    renderAdminCatalog();
+    setProductAdminStatus('تم تحميل البيانات من Google Sheets.', 'success');
+  } catch (error) {
+    setProductAdminStatus(error.message, 'error');
+    if (panel) panel.hidden = true;
+    if (hint) hint.hidden = false;
+  }
+}
+
+function renderAdminCatalog() {
+  const categorySelect = document.getElementById('adminProductCategory');
+  const originSelect = document.getElementById('adminProductOrigin');
+  const variantProduct = document.getElementById('adminVariantProduct');
+  const currentCategory = categorySelect.value;
+  const currentOrigin = originSelect.value;
+  const currentVariantProduct = variantProduct.value;
+
+  categorySelect.innerHTML = '<option value="">بدون تصنيف</option>' +
+    (aslAdminCatalog.categories || []).map(x => '<option value="' + esc(x.category_id) + '">' + esc(x.name) + '</option>').join('');
+  originSelect.innerHTML = '<option value="">غير محدد</option>' +
+    (aslAdminCatalog.origins || []).map(x => '<option value="' + esc(x.origin_id) + '">' + esc([x.country,x.region].filter(Boolean).join(' · ')) + '</option>').join('');
+  variantProduct.innerHTML = '<option value="">اختر المنتج</option>' +
+    (aslAdminCatalog.products || []).map(x => '<option value="' + esc(x.product_id) + '">' + esc(x.name) + ' (' + esc(x.product_id) + ')</option>').join('');
+
+  if (currentCategory) categorySelect.value = currentCategory;
+  if (currentOrigin) originSelect.value = currentOrigin;
+  if (currentVariantProduct) variantProduct.value = currentVariantProduct;
+
+  document.getElementById('adminProductsTable').innerHTML = (aslAdminCatalog.products || []).map(p => {
+    const variants = aslAdminCatalog.variants.filter(v => String(v.product_id) === String(p.product_id));
+    const statusLabel = {active:'منشور',draft:'مسودة',inactive:'مخفي',archived:'مؤرشف'}[p.status] || p.status;
+    return '<tr><td><strong>' + esc(p.name) + '</strong></td><td>' + esc(p.product_id) + '</td><td>' +
+      esc((aslAdminCatalog.categories.find(x => x.category_id === p.category_id) || {}).name || '—') +
+      '</td><td>' + variants.length + '</td><td><span class="tag">' + esc(statusLabel) + '</span></td><td class="admin-row-actions">' +
+      '<button class="text-btn" type="button" data-edit-admin-product="' + esc(p.product_id) + '">تعديل</button>' +
+      '<button class="text-btn" type="button" data-cycle-admin-product="' + esc(p.product_id) + '">تغيير الحالة</button></td></tr>';
+  }).join('') || '<tr><td colspan="6" class="empty">لا توجد منتجات في قاعدة البيانات.</td></tr>';
+
+  document.getElementById('adminVariantsTable').innerHTML = (aslAdminCatalog.variants || []).map(v => {
+    const product = aslAdminCatalog.products.find(p => p.product_id === v.product_id);
+    return '<tr><td>' + esc(product ? product.name : v.product_id) + '</td><td>' + esc(v.variant_name) +
+      ' · ' + esc(v.weight_grams) + 'g</td><td>' + money(v.price, v.currency) + '</td><td>' +
+      esc(v.stock_quantity) + '</td><td><span class="tag">' + esc(v.status) + '</span></td><td>' +
+      '<button class="text-btn" type="button" data-edit-admin-variant="' + esc(v.variant_id) + '">تعديل</button></td></tr>';
+  }).join('') || '<tr><td colspan="6" class="empty">أضف أول وزن لهذا المنتج.</td></tr>';
+}
+
+function resetAdminProductForm() {
+  document.getElementById('adminProductForm').reset();
+  document.getElementById('adminProductId').value = '';
+  document.getElementById('adminProductSort').value = '0';
+  document.getElementById('adminProductStatus').value = 'draft';
+  document.getElementById('productFormTitle').textContent = 'إضافة منتج جديد';
+}
+
+function editAdminProduct(id) {
+  const p = aslAdminCatalog.products.find(x => String(x.product_id) === String(id));
+  if (!p) return;
+  document.getElementById('adminProductId').value = p.product_id || '';
+  document.getElementById('adminProductName').value = p.name || '';
+  document.getElementById('adminProductSlug').value = p.slug || '';
+  document.getElementById('adminProductCategory').value = p.category_id || '';
+  document.getElementById('adminProductOrigin').value = p.origin_id || '';
+  document.getElementById('adminProductProcess').value = p.process || '';
+  document.getElementById('adminProductVariety').value = p.variety || '';
+  document.getElementById('adminProductRoast').value = p.roast_level || '';
+  document.getElementById('adminProductAltitude').value = p.altitude || '';
+  document.getElementById('adminProductWeightDescription').value = p.weight_description || '';
+  document.getElementById('adminProductSort').value = p.sort_order ?? 0;
+  document.getElementById('adminProductStatus').value = p.status || 'draft';
+  document.getElementById('adminProductDescription').value = p.description || '';
+  document.getElementById('adminProductFeatured').checked = p.is_featured === true || String(p.is_featured) === 'true';
+  document.getElementById('productFormTitle').textContent = 'تعديل: ' + p.name;
+  document.getElementById('adminVariantProduct').value = p.product_id;
+  document.getElementById('adminVariantName').focus();
+}
+
+document.getElementById('adminProductForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const id = document.getElementById('adminProductId').value || makeAslId('ASL');
+  const record = {
+    product_id: id,
+    name: document.getElementById('adminProductName').value.trim(),
+    slug: document.getElementById('adminProductSlug').value.trim().toLowerCase(),
+    category_id: document.getElementById('adminProductCategory').value,
+    origin_id: document.getElementById('adminProductOrigin').value,
+    process: document.getElementById('adminProductProcess').value.trim(),
+    variety: document.getElementById('adminProductVariety').value.trim(),
+    roast_level: document.getElementById('adminProductRoast').value,
+    altitude: document.getElementById('adminProductAltitude').value.trim(),
+    weight_description: document.getElementById('adminProductWeightDescription').value.trim(),
+    sort_order: Number(document.getElementById('adminProductSort').value || 0),
+    status: document.getElementById('adminProductStatus').value,
+    description: document.getElementById('adminProductDescription').value.trim(),
+    is_featured: document.getElementById('adminProductFeatured').checked
+  };
+  const button = document.getElementById('saveAdminProduct');
+  button.disabled = true;
+  try {
+    await imageApi({ action:'imageAdminSaveProduct', sessionToken:imageSession(), record });
+    await loadAdminCatalog();
+    document.getElementById('adminProductId').value = id;
+    document.getElementById('productFormTitle').textContent = 'تعديل: ' + record.name;
+    setProductAdminStatus('تم حفظ المنتج في Google Sheets.', 'success');
+  } catch (error) {
+    setProductAdminStatus(error.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById('adminVariantForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const record = {
+    variant_id: document.getElementById('adminVariantId').value || makeAslId('VAR'),
+    product_id: document.getElementById('adminVariantProduct').value,
+    variant_name: document.getElementById('adminVariantName').value.trim(),
+    weight_grams: Number(document.getElementById('adminVariantWeight').value),
+    price: Number(document.getElementById('adminVariantPrice').value),
+    currency: document.getElementById('adminVariantCurrency').value,
+    stock_quantity: Number(document.getElementById('adminVariantStock').value),
+    sku: document.getElementById('adminVariantSku').value.trim(),
+    status: document.getElementById('adminVariantStatus').value
+  };
+  if (!record.product_id) return setProductAdminStatus('اختر المنتج المرتبط بهذا الوزن.', 'error');
+  try {
+    await imageApi({ action:'imageAdminSaveVariant', sessionToken:imageSession(), record });
+    document.getElementById('adminVariantForm').reset();
+    document.getElementById('adminVariantId').value = '';
+    await loadAdminCatalog();
+    setProductAdminStatus('تم حفظ الوزن والسعر والمخزون.', 'success');
+  } catch (error) {
+    setProductAdminStatus(error.message, 'error');
+  }
+});
+
+document.getElementById('adminProductsTable').addEventListener('click', async event => {
+  const edit = event.target.closest('[data-edit-admin-product]');
+  const cycle = event.target.closest('[data-cycle-admin-product]');
+  if (edit) return editAdminProduct(edit.dataset.editAdminProduct);
+  if (cycle) {
+    const p = aslAdminCatalog.products.find(x => x.product_id === cycle.dataset.cycleAdminProduct);
+    if (!p) return;
+    const states = ['active','inactive','archived','draft'];
+    const next = states[(states.indexOf(String(p.status)) + 1) % states.length];
+    if (!confirm('تغيير حالة المنتج إلى: ' + next + '؟')) return;
+    try {
+      await imageApi({action:'imageAdminSetProductStatus',sessionToken:imageSession(),productId:p.product_id,status:next});
+      await loadAdminCatalog();
+      setProductAdminStatus('تم تحديث حالة المنتج.', 'success');
+    } catch (error) { setProductAdminStatus(error.message, 'error'); }
+  }
+});
+
+document.getElementById('adminVariantsTable').addEventListener('click', event => {
+  const button = event.target.closest('[data-edit-admin-variant]');
+  if (!button) return;
+  const v = aslAdminCatalog.variants.find(x => x.variant_id === button.dataset.editAdminVariant);
+  if (!v) return;
+  document.getElementById('adminVariantId').value = v.variant_id;
+  document.getElementById('adminVariantProduct').value = v.product_id;
+  document.getElementById('adminVariantName').value = v.variant_name || '';
+  document.getElementById('adminVariantWeight').value = v.weight_grams || '';
+  document.getElementById('adminVariantPrice').value = v.price || '';
+  document.getElementById('adminVariantCurrency').value = v.currency || 'YER';
+  document.getElementById('adminVariantStock').value = v.stock_quantity ?? 0;
+  document.getElementById('adminVariantSku').value = v.sku || '';
+  document.getElementById('adminVariantStatus').value = v.status || 'active';
+});
+
+document.getElementById('newProductBtn').addEventListener('click', resetAdminProductForm);
+document.getElementById('refreshAdminCatalog').addEventListener('click', loadAdminCatalog);
+
+// The products workspace becomes available only after the server accepts the session.
+if (imageSession()) loadAdminCatalog();
