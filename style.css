@@ -109,6 +109,7 @@ img{max-width:100%;display:block}
 .product{background:var(--surface);border:1px solid var(--line);border-radius:7px;overflow:hidden;box-shadow:var(--shadow-soft);transition:transform .3s,box-shadow .3s,border-color .3s}
 .product:hover{transform:translateY(-7px);box-shadow:var(--shadow);border-color:rgba(181,154,114,.65)}
 .productvisual{height:204px;display:grid;place-items:center;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 45%,rgba(181,154,114,.28),transparent 45%),linear-gradient(135deg,var(--surface-2),var(--bg))}
+.productvisual>img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;z-index:0}
 .productvisual:after{content:"";position:absolute;width:225px;height:225px;border:1px solid rgba(181,154,114,.3);border-radius:50%;transform:scale(.85);transition:transform .6s}
 .product:hover .productvisual:after{transform:scale(1.1)}
 .coffee-art{position:relative;width:114px;height:114px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#714727,#2e190b);color:#f2dfc0;box-shadow:0 16px 28px rgba(67,38,15,.25);transform:rotate(-8deg);z-index:1}
