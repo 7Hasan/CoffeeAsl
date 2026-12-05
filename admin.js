@@ -396,6 +396,17 @@ async function loadAdminOrders() {
   }
 }
 
+function exportAdminOrdersCsv() {
+  if (!aslAdminOrders.length) return alert('لا توجد طلبات لتصديرها.');
+  const columns = ['رقم الطلب','التاريخ','اسم العميل','الهاتف','المدينة','العنوان','المنتجات','الكمية','الإجمالي','العملة','الحالة'];
+  const rows = aslAdminOrders.map(o => {
+    const items = (o.items || []).map(x => (x.product_name || x.product_id) + ' - ' + (x.variant_name || '') + ' × ' + x.quantity).join(' | ');
+    return [o.order_id,o.created_at,o.customer_name,o.phone,o.city,o.address,items,(o.items || []).reduce((n,x)=>n+Number(x.quantity||0),0),o.total,o.currency,adminOrderStatusLabel(o.status)];
+  });
+  const csv = '\\uFEFF' + [columns,...rows].map(row => row.map(value => '"' + String(value ?? '').replace(/"/g,'""') + '"').join(',')).join('\\r\\n');
+  const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const a = document.createElement('a'); a.href=url; a.download='ASL-orders-' + new Date().toISOString().slice(0,10) + '.csv'; a.click(); URL.revokeObjectURL(url);
+}
 function renderAdminOrders() {
   const root = document.getElementById('ordersTable');
   const options = ['pending_payment_review','payment_verified','confirmed','preparing','shipped','delivered','cancelled'];
@@ -410,7 +421,7 @@ function renderAdminOrders() {
   }).join('') || '<tr><td colspan="7" class="empty">لا توجد طلبات حاليًا.</td></tr>';
 }
 
-document.getElementById('ordersTable').addEventListener('change', async event => {
+document.getElementById('exportOrdersCsv')?.addEventListener('click', exportAdminOrdersCsv);\ndocument.getElementById('ordersTable').addEventListener('change', async event => {
   const select = event.target.closest('[data-order-admin-status]');
   if (!select) return;
   select.disabled = true;
@@ -429,11 +440,17 @@ document.getElementById('ordersTable').addEventListener('click', async event => 
   button.disabled = true;
   try {
     const result = await imageApi({action:'imageAdminGetReceipt',sessionToken:imageSession(),orderId:button.dataset.viewReceipt});
-    const dataUrl = 'data:' + result.mimeType + ';base64,' + result.base64;
+    const raw = atob(result.base64);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const blob = new Blob([bytes], {type: result.mimeType});
+    const objectUrl = URL.createObjectURL(blob);
+    const isPdf = result.mimeType === 'application/pdf';
     const overlay = document.createElement('div');
     overlay.className = 'receipt-overlay';
-    overlay.innerHTML = '<div class="receipt-viewer"><button type="button" class="receipt-close">إغلاق ×</button><h3>سند الدفع · ' + esc(button.dataset.viewReceipt) + '</h3><img src="' + dataUrl + '" alt="سند الدفع المرفوع"></div>';
-    overlay.addEventListener('click', e => { if (e.target === overlay || e.target.closest('.receipt-close')) overlay.remove(); });
+    overlay.innerHTML = '<div class="receipt-viewer"><button type="button" class="receipt-close">إغلاق ×</button><h3>سند الدفع · ' + esc(button.dataset.viewReceipt) + '</h3>' + (isPdf ? '<iframe title="سند الدفع PDF" src="' + objectUrl + '" style="width:min(90vw,900px);height:72vh;border:0;background:#fff"></iframe>' : '<img src="' + objectUrl + '" alt="سند الدفع المرفوع">') + '</div>';
+    const closeReceipt = () => { URL.revokeObjectURL(objectUrl); overlay.remove(); };
+    overlay.addEventListener('click', e => { if (e.target === overlay || e.target.closest('.receipt-close')) closeReceipt(); });
     document.body.appendChild(overlay);
   } catch(error) {
     alert('تعذر عرض سند الدفع: ' + error.message);
