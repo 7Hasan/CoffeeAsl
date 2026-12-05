@@ -1,11 +1,167 @@
-/** ASL backup service. daily, weekly, manual. Daily: DB daily and full weekly. */
-function aslBackupEnsureRoot_(){const p=PropertiesService.getScriptProperties();let id=p.getProperty('ASL_AUTOMATED_BACKUP_FOLDER_ID'),f;try{f=id?DriveApp.getFolderById(id):null}catch(_){f=null}if(!f){f=DriveApp.createFolder('ASL_AUTOMATED_BACKUPS');f.setDescription('Private automated backups for ASL Coffee.');p.setProperty('ASL_AUTOMATED_BACKUP_FOLDER_ID',f.getId())}return f}
-function setupAslDailyBackup(){aslBackupEnsureRoot_();return aslAdminBackupConfigure_('daily')}
-function aslAdminBackupGetStatus_(){const p=PropertiesService.getScriptProperties(),mode=p.getProperty('ASL_BACKUP_MODE')||'manual',root=aslBackupEnsureRoot_(),it=root.getFolders(),history=[];while(it.hasNext()){const f=it.next();if(f.getName().indexOf('ASL_BACKUP_')!==0)continue;let m={};const fs=f.getFilesByName('backup-manifest.json');if(fs.hasNext()){try{m=JSON.parse(fs.next().getBlob().getDataAsString())}catch(_){}}history.push({id:f.getId(),name:f.getName(),createdAt:m.createdAt||f.getDateCreated().toISOString(),completed:m.completed===true,fullAssetsBackup:m.fullAssetsBackup===true})}history.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));return{ok:true,mode:mode,schedule:mode==='daily'?'قاعدة البيانات يوميًا ونسخة شاملة أسبوعيًا':mode==='weekly'?'نسخة شاملة أسبوعيًا':'يدوي فقط',retentionDays:Number(p.getProperty('ASL_BACKUP_RETENTION_DAYS')||45),history:history.slice(0,20)}}
-function aslAdminBackupConfigure_(mode){const m=String(mode||'').toLowerCase();if(['daily','weekly','manual'].indexOf(m)<0)throw new Error('اختر يوميًا أو أسبوعيًا أو يدويًا.');const p=PropertiesService.getScriptProperties();aslBackupEnsureRoot_();p.setProperty('ASL_BACKUP_MODE',m);ScriptApp.getProjectTriggers().forEach(t=>{if(['runAslScheduledBackup','runAslDailyBackup'].indexOf(t.getHandlerFunction())>=0)ScriptApp.deleteTrigger(t)});if(m==='daily')ScriptApp.newTrigger('runAslScheduledBackup').timeBased().everyDays(1).atHour(3).create();if(m==='weekly')ScriptApp.newTrigger('runAslScheduledBackup').timeBased().everyWeeks(1).onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(3).create();return{ok:true,mode:m}}
-function aslAdminBackupRunNow_(){return aslRunBackup_(true,'manual')}
-function runAslScheduledBackup(){const m=PropertiesService.getScriptProperties().getProperty('ASL_BACKUP_MODE')||'manual';if(m==='manual')return{ok:true,skipped:true};return aslRunBackup_(m==='weekly'||(m==='daily'&&new Date().getDay()===0),m)}
-function aslRunBackup_(full,sourceMode){const lock=LockService.getScriptLock();if(!lock.tryLock(20000))throw new Error('هناك نسخة احتياطية قيد التنفيذ.');let folder=null;try{const p=PropertiesService.getScriptProperties();if(typeof ASL_IMAGE_SPREADSHEET_ID==='undefined'||!ASL_IMAGE_SPREADSHEET_ID)throw new Error('معرّف قاعدة البيانات غير موجود.');const now=new Date(),stamp=Utilities.formatDate(now,Session.getScriptTimeZone(),'yyyyMMdd_HHmmss'),root=aslBackupEnsureRoot_();folder=root.createFolder('ASL_BACKUP_'+stamp);const copy=DriveApp.getFileById(ASL_IMAGE_SPREADSHEET_ID).makeCopy('ASL_DATABASE_'+stamp,folder);const m={createdAt:now.toISOString(),spreadsheetBackupId:copy.getId(),fullAssetsBackup:!!full,sourceMode:sourceMode,completed:false};if(full){const rid=p.getProperty('ASL_PRIVATE_PAYMENT_RECEIPT_FOLDER_ID'),did=p.getProperty('ASL_PRIVATE_IMAGE_FOLDER_ID');if(!rid||!did)throw new Error('إعداد مجلد سندات الدفع أو مسودات الصور غير مكتمل.');m.receiptFiles=aslBackupCopyFolderFiles_(DriveApp.getFolderById(rid),folder.createFolder('Private payment receipts'));m.draftFiles=aslBackupCopyFolderFiles_(DriveApp.getFolderById(did),folder.createFolder('Private image drafts'));m.githubArchive=aslBackupGitHubSource_(p,folder,stamp)}m.completed=true;folder.createFile('backup-manifest.json',JSON.stringify(m,null,2),MimeType.PLAIN_TEXT);aslBackupPruneOld_(root,Number(p.getProperty('ASL_BACKUP_RETENTION_DAYS')||45));return{ok:true,folderId:folder.getId(),manifest:m}}catch(e){if(folder){try{folder.createFile('BACKUP-INCOMPLETE.txt',String(e&&e.stack||e),MimeType.PLAIN_TEXT)}catch(_){}}throw e}finally{lock.releaseLock()}}
+/** ASL backup service: configurable database snapshots and weekly full archive. */
+function aslBackupEnsureRoot_() {
+  const props = PropertiesService.getScriptProperties();
+  let id = props.getProperty('ASL_AUTOMATED_BACKUP_FOLDER_ID');
+  let folder;
+  try { folder = id ? DriveApp.getFolderById(id) : null; } catch (_) { folder = null; }
+  if (!folder) {
+    folder = DriveApp.createFolder('ASL_AUTOMATED_BACKUPS');
+    folder.setDescription('Private automated backups for ASL Coffee.');
+    props.setProperty('ASL_AUTOMATED_BACKUP_FOLDER_ID', folder.getId());
+  }
+  return folder;
+}
+
+function setupAslDailyBackup() {
+  return aslAdminBackupConfigure_({ enabled: true, intervalUnit: 'day', intervalValue: 1 });
+}
+
+function aslAdminBackupGetStatus_() {
+  const props = PropertiesService.getScriptProperties();
+  const enabled = props.getProperty('ASL_BACKUP_ENABLED') === 'true';
+  const unit = props.getProperty('ASL_BACKUP_INTERVAL_UNIT') || 'day';
+  const value = Number(props.getProperty('ASL_BACKUP_INTERVAL_VALUE') || 1);
+  const root = aslBackupEnsureRoot_();
+  const folders = root.getFolders();
+  const history = [];
+  while (folders.hasNext()) {
+    const folder = folders.next();
+    if (folder.getName().indexOf('ASL_BACKUP_') !== 0) continue;
+    let manifest = {};
+    const files = folder.getFilesByName('backup-manifest.json');
+    if (files.hasNext()) {
+      try { manifest = JSON.parse(files.next().getBlob().getDataAsString()); } catch (_) {}
+    }
+    history.push({
+      id: folder.getId(),
+      name: folder.getName(),
+      createdAt: manifest.createdAt || folder.getDateCreated().toISOString(),
+      completed: manifest.completed === true,
+      fullAssetsBackup: manifest.fullAssetsBackup === true,
+      sourceMode: manifest.sourceMode || 'unknown'
+    });
+  }
+  history.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return {
+    ok: true,
+    enabled: enabled,
+    intervalUnit: unit,
+    intervalValue: value,
+    schedule: enabled ? ('نسخة قاعدة البيانات كل ' + value + ' ' + aslBackupUnitLabel_(unit) + '، ونسخة شاملة أسبوعيًا') : 'النسخ التلقائي متوقف — النسخ اليدوي متاح',
+    retentionDays: Number(props.getProperty('ASL_BACKUP_RETENTION_DAYS') || 45),
+    history: history.slice(0, 30)
+  };
+}
+
+function aslBackupUnitLabel_(unit) {
+  return ({ minute: 'دقيقة', hour: 'ساعة', day: 'يوم', week: 'أسبوع' })[unit] || unit;
+}
+
+function aslAdminBackupConfigure_(config) {
+  if (typeof config === 'string') {
+    const legacy = String(config).toLowerCase();
+    config = legacy === 'manual'
+      ? { enabled: false, intervalUnit: 'day', intervalValue: 1 }
+      : legacy === 'weekly'
+        ? { enabled: true, intervalUnit: 'week', intervalValue: 1 }
+        : { enabled: true, intervalUnit: 'day', intervalValue: 1 };
+  }
+  config = config || {};
+  const enabled = config.enabled === true || String(config.enabled) === 'true';
+  const unit = String(config.intervalUnit || 'day').toLowerCase();
+  const value = Number(config.intervalValue || 1);
+  const allowed = {
+    minute: [1, 5, 10, 15, 30],
+    hour: [1, 2, 4, 6, 8, 12],
+    day: Array.from({ length: 30 }, (_, i) => i + 1),
+    week: [1, 2, 3, 4]
+  };
+  if (!allowed[unit] || !Number.isInteger(value) || allowed[unit].indexOf(value) < 0) {
+    throw new Error('الفاصل غير مدعوم من Google Apps Script. الدقائق: 1 أو 5 أو 10 أو 15 أو 30؛ الساعات: 1 أو 2 أو 4 أو 6 أو 8 أو 12؛ الأيام: 1 إلى 30؛ الأسابيع: 1 إلى 4.');
+  }
+  const props = PropertiesService.getScriptProperties();
+  aslBackupEnsureRoot_();
+  props.setProperty('ASL_BACKUP_ENABLED', enabled ? 'true' : 'false');
+  props.setProperty('ASL_BACKUP_INTERVAL_UNIT', unit);
+  props.setProperty('ASL_BACKUP_INTERVAL_VALUE', String(value));
+
+  ScriptApp.getProjectTriggers().forEach(trigger => {
+    if (['runAslScheduledBackup', 'runAslDailyBackup', 'runAslWeeklyFullBackup'].indexOf(trigger.getHandlerFunction()) >= 0) {
+      ScriptApp.deleteTrigger(trigger);
+    }
+  });
+  if (enabled) {
+    const builder = ScriptApp.newTrigger('runAslScheduledBackup').timeBased();
+    if (unit === 'minute') builder.everyMinutes(value).create();
+    else if (unit === 'hour') builder.everyHours(value).create();
+    else if (unit === 'day') builder.everyDays(value).atHour(3).create();
+    else builder.everyWeeks(value).onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(3).create();
+    // A separate weekly full archive protects private files and the website source.
+    ScriptApp.newTrigger('runAslWeeklyFullBackup').timeBased()
+      .everyWeeks(1).onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(4).create();
+  }
+  return { ok: true, enabled: enabled, intervalUnit: unit, intervalValue: value };
+}
+
+function aslAdminBackupRunNow_() {
+  return aslRunBackup_(true, 'manual');
+}
+
+function runAslScheduledBackup() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('ASL_BACKUP_ENABLED') !== 'true') return { ok: true, skipped: true };
+  return aslRunBackup_(false, 'scheduled_interval');
+}
+
+function runAslWeeklyFullBackup() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('ASL_BACKUP_ENABLED') !== 'true') return { ok: true, skipped: true };
+  return aslRunBackup_(true, 'scheduled_weekly_full');
+}
+
+function aslRunBackup_(full, sourceMode) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw new Error('هناك نسخة احتياطية قيد التنفيذ.');
+  let folder = null;
+  try {
+    const props = PropertiesService.getScriptProperties();
+    if (typeof ASL_IMAGE_SPREADSHEET_ID === 'undefined' || !ASL_IMAGE_SPREADSHEET_ID) {
+      throw new Error('معرّف قاعدة البيانات غير موجود.');
+    }
+    const now = new Date();
+    const stamp = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
+    const root = aslBackupEnsureRoot_();
+    folder = root.createFolder('ASL_BACKUP_' + stamp);
+    const copy = DriveApp.getFileById(ASL_IMAGE_SPREADSHEET_ID).makeCopy('ASL_DATABASE_' + stamp, folder);
+    const manifest = {
+      createdAt: now.toISOString(),
+      spreadsheetBackupId: copy.getId(),
+      fullAssetsBackup: !!full,
+      sourceMode: sourceMode,
+      completed: false
+    };
+    if (full) {
+      const receiptId = props.getProperty('ASL_PRIVATE_PAYMENT_RECEIPT_FOLDER_ID');
+      const draftsId = props.getProperty('ASL_PRIVATE_IMAGE_FOLDER_ID');
+      if (!receiptId || !draftsId) throw new Error('إعداد مجلد سندات الدفع أو مسودات الصور غير مكتمل.');
+      manifest.receiptFiles = aslBackupCopyFolderFiles_(DriveApp.getFolderById(receiptId), folder.createFolder('Private payment receipts'));
+      manifest.draftFiles = aslBackupCopyFolderFiles_(DriveApp.getFolderById(draftsId), folder.createFolder('Private image drafts'));
+      manifest.githubArchive = aslBackupGitHubSource_(props, folder, stamp);
+    }
+    manifest.completed = true;
+    folder.createFile('backup-manifest.json', JSON.stringify(manifest, null, 2), MimeType.PLAIN_TEXT);
+    aslBackupPruneOld_(root, Number(props.getProperty('ASL_BACKUP_RETENTION_DAYS') || 45));
+    return { ok: true, folderId: folder.getId(), manifest: manifest };
+  } catch (error) {
+    if (folder) {
+      try { folder.createFile('BACKUP-INCOMPLETE.txt', String(error && error.stack || error), MimeType.PLAIN_TEXT); } catch (_) {}
+    }
+    throw error;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function aslBackupCopyFolderFiles_(sourceFolder, targetFolder) {
   const files = sourceFolder.getFiles();
   let count = 0;
