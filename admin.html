@@ -58,7 +58,7 @@
             <div class="editor-subsection">
               <div class="panel-head"><div><span class="eyebrow">PRODUCT MEDIA</span><h3>صور المنتج</h3></div></div>
               <div id="productPublishedImages" class="published-image-list"><div class="empty">احفظ المنتج أولاً لعرض صوره.</div></div>
-              <div id="imageManager">
+              <div id="imageManager" hidden>
                 <input id="imageProductSelect" type="hidden">
                 <div class="image-upload-grid">
                   <div class="image-upload-field"><label for="imageFiles">إضافة صور جديدة</label><input id="imageFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
@@ -83,12 +83,12 @@
       </div>
       <div hidden><table><tbody id="productsTable"></tbody></table></div>
     </section>
-    <section id="orders" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">ORDER MANAGEMENT</span><h2>الطلبات</h2><p>استعرض الطلبات التجريبية وحالاتها.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>التاريخ</th><th>عدد القطع</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
+    <section id="orders" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">ORDER MANAGEMENT</span><h2>الطلبات</h2><p>طلبات العملاء وسندات الدفع المرفوعة، مع تحديث حالة كل طلب بعد مراجعة التحويل.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>التاريخ</th><th>عدد القطع</th><th>الإجمالي</th><th>الحالة</th><th>إجراءات / سند الدفع</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
     <section id="discounts" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">INFLUENCER TRACKING</span><h2>أكواد المؤثرين</h2><p>استخدام الأكواد المرتبط بالطلبات المسجلة في هذا المتصفح.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>الكود</th><th>المؤثر</th><th>قيمة الخصم</th><th>مرات الاستخدام</th><th>الحالة</th></tr></thead><tbody id="discountsTable"></tbody></table></div></div></section>
     <section id="taste" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">CUSTOMER TASTE INSIGHTS</span><h2>تحليل ذوق العملاء</h2><p>ملخص اختيارات اختبار الذوق المسجلة محليًا. هذه البيانات لا تزال تجريبية.</p></div></div><div class="metric-grid" id="tasteMetrics"></div><div class="analytics-grid"><article class="panel"><div class="panel-head"><div><span class="eyebrow">POPULAR ANSWERS</span><h3>الاختيارات الأكثر شيوعًا</h3></div></div><div id="tasteBreakdown" class="rank-list"></div></article><article class="panel"><div class="panel-head"><div><span class="eyebrow">RECENT QUIZZES</span><h3>آخر نتائج الاختبار</h3></div></div><div id="recentQuizzes" class="rank-list"></div></article></div></section>
     <footer>ASL COFFEE · لوحة المعاينة · لا تستخدم بيانات تجارية حقيقية</footer>
   </main>
 </div>
-<div class="preview-gate" id="previewGate"><div class="gate-card"><img src="./ASL_logo.png" alt="أصل"><span class="eyebrow">PRIVATE WORKSPACE</span><h1>لوحة إدارة أصل</h1><p>أدخل كلمة مرور الإدارة للوصول إلى المنتجات والطلبات وبقية أدوات التحكم.</p><form id="imageLoginForm" class="image-login-form"><label for="imageAdminPassword">كلمة مرور الإدارة</label><input id="imageAdminPassword" type="password" autocomplete="current-password" required minlength="12" placeholder="أدخل كلمة المرور"><button class="primary-btn" type="submit">دخول آمن إلى لوحة الإدارة</button></form><p class="image-help">تتم المصادقة والتحقق من الجلسة على Apps Script. لا تُحفظ كلمة المرور في ملفات الموقع.</p><div id="imageStatus" class="image-status" role="status" aria-live="polite"></div><a href="./index.html">العودة إلى واجهة المتجر</a></div></div>
+<div class="preview-gate" id="previewGate"><div class="gate-card"><img src="./ASL_logo.png" alt="أصل"><span class="eyebrow">PRIVATE WORKSPACE</span><h1>لوحة إدارة أصل</h1><p>أدخل كلمة مرور الإدارة للوصول إلى المنتجات والطلبات وبقية أدوات التحكم.</p><form id="imageLoginForm" class="image-login-form"><label for="imageAdminPassword">كلمة مرور الإدارة</label><input id="imageAdminPassword" type="password" autocomplete="current-password" required minlength="12" placeholder="أدخل كلمة المرور"><button class="primary-btn" type="submit">دخول آمن إلى لوحة الإدارة</button></form><p class="image-help">تتم المصادقة والتحقق من الجلسة على Apps Script. لا تُحفظ كلمة المرور في ملفات الموقع.</p><div id="imageLoginStatus" class="image-status" role="status" aria-live="polite"></div><a href="./index.html">العودة إلى واجهة المتجر</a></div></div>
 <script src="./admin.js"></script>
 </body></html>
