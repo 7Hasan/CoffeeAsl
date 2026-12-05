@@ -12,7 +12,7 @@
     <div class="side-label">مساحة العمل</div>
     <button class="side-link active" data-tab="overview">◫ <span>نظرة عامة</span></button>
     <button class="side-link" data-tab="products">▦ <span>المحاصيل والمخزون</span></button>
-    <button class="side-link" data-tab="images">▧ <span>صور المنتجات</span></button>
+    
     <button class="side-link" data-tab="orders">▤ <span>الطلبات</span></button>
     <button class="side-link" data-tab="discounts">◇ <span>أكواد المؤثرين</span></button>
     <button class="side-link" data-tab="taste">✳ <span>تحليل ذوق العملاء</span></button>
@@ -30,94 +30,58 @@
       <div class="panel"><div class="panel-head"><div><span class="eyebrow">LATEST ACTIVITY</span><h3>آخر الطلبات</h3></div><button class="text-btn" data-goto="orders">عرض الكل ←</button></div><div class="table-wrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>المنتجات</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody id="recentOrders"></tbody></table></div></div>
     </section>
     <section id="products" class="tab-panel">
-      <div class="section-intro"><div><span class="eyebrow">PRODUCT CATALOG</span><h2>إدارة المنتجات والمخزون</h2><p>البيانات هنا تُحفظ مباشرة في Google Sheets، وليست بيانات تجريبية على هذا المتصفح.</p></div></div>
-      <div class="panel" id="productAuthHint"><strong>تحتاج إلى تسجيل الدخول أولاً.</strong><p class="image-help">افتح قسم «صور المنتجات» وسجّل الدخول؛ ستُستخدم الجلسة نفسها لإدارة المنتجات والصور.</p></div>
+      <div class="section-intro"><div><span class="eyebrow">PRODUCT CATALOG</span><h2>إدارة المحاصيل والمنتجات</h2><p>كل تفاصيل المنتج في نموذج واحد: بيانات المحصول، الأوزان والأسعار والمخزون والصور.</p></div><button id="imageLogout" class="ghost-btn" type="button">تسجيل الخروج</button></div>
+      <div id="productAuthHint" class="panel" hidden><strong>يلزم تسجيل الدخول لإدارة المنتجات.</strong></div>
       <div id="productAdminPanel" hidden>
         <div class="panel">
-          <div class="panel-head"><div><span class="eyebrow">PRODUCT EDITOR</span><h3 id="productFormTitle">إضافة منتج جديد</h3></div><button class="ghost-btn" id="newProductBtn" type="button">منتج جديد</button></div>
-          <form id="adminProductForm" class="admin-editor-grid">
+          <div class="panel-head"><div><span class="eyebrow">PRODUCT EDITOR</span><h3 id="productFormTitle">إضافة محصول جديد</h3></div><button class="ghost-btn" id="newProductBtn" type="button">منتج جديد</button></div>
+          <form id="adminProductForm">
             <input type="hidden" id="adminProductId">
-            <label>اسم المنتج<input id="adminProductName" required maxlength="120" placeholder="مثال: إثيوبيا سيداما"></label>
-            <label>الرابط المختصر<input id="adminProductSlug" required maxlength="140" placeholder="ethiopia-sidama"></label>
-            <label>التصنيف<select id="adminProductCategory"><option value="">بدون تصنيف</option></select></label>
-            <label>المنشأ<select id="adminProductOrigin"><option value="">غير محدد</option></select></label>
-            <label>طريقة المعالجة<input id="adminProductProcess" maxlength="80" placeholder="washed / natural"></label>
-            <label>السلالة<input id="adminProductVariety" maxlength="120"></label>
-            <label>مستوى التحميص<select id="adminProductRoast"><option value="">غير محدد</option><option value="light">فاتح</option><option value="medium">متوسط</option><option value="dark">داكن</option></select></label>
-            <label>الارتفاع<input id="adminProductAltitude" maxlength="80" placeholder="مثال: 1800–2200m"></label>
-            <label>وصف الوزن<input id="adminProductWeightDescription" maxlength="120" placeholder="250g"></label>
-            <label>ترتيب العرض<input id="adminProductSort" type="number" min="0" step="1" value="0"></label>
-            <label>حالة المنتج<select id="adminProductStatus"><option value="draft">مسودة</option><option value="active">منشور</option><option value="inactive">مخفي</option><option value="archived">مؤرشف</option></select></label>
-            <label class="editor-wide">الوصف<textarea id="adminProductDescription" rows="3" maxlength="2000"></textarea></label>
-            <label class="editor-check"><input id="adminProductFeatured" type="checkbox"> منتج مميز</label>
-            <div class="editor-actions"><button class="primary-btn" type="submit" id="saveAdminProduct">حفظ المنتج</button></div>
+            <div class="admin-editor-grid">
+              <label>اسم المنتج<input id="adminProductName" required maxlength="120" placeholder="مثال: إثيوبيا سيداما"></label>
+              <label>الرابط المختصر<input id="adminProductSlug" required maxlength="140" placeholder="ethiopia-sidama"></label>
+              <label>التصنيف<select id="adminProductCategory"><option value="">بدون تصنيف</option></select></label>
+              <label>المنشأ<select id="adminProductOrigin"><option value="">غير محدد</option></select></label>
+              <label>طريقة المعالجة<input id="adminProductProcess" maxlength="80" placeholder="washed / natural"></label>
+              <label>السلالة<input id="adminProductVariety" maxlength="120"></label>
+              <label>مستوى التحميص<select id="adminProductRoast"><option value="">غير محدد</option><option value="light">فاتح</option><option value="medium">متوسط</option><option value="dark">داكن</option></select></label>
+              <label>الارتفاع<input id="adminProductAltitude" maxlength="80" placeholder="1800–2200m"></label>
+              <label>ترتيب العرض<input id="adminProductSort" type="number" min="0" step="1" value="0"></label>
+              <label>حالة المنتج<select id="adminProductStatus"><option value="draft">مسودة</option><option value="active">منشور</option><option value="inactive">مخفي</option><option value="archived">مؤرشف</option></select></label>
+              <label class="editor-wide">الوصف<textarea id="adminProductDescription" rows="3" maxlength="2000"></textarea></label>
+              <label class="editor-check"><input id="adminProductFeatured" type="checkbox"> منتج مميز</label>
+            </div>
+            <div class="editor-subsection">
+              <div class="panel-head"><div><span class="eyebrow">WEIGHTS · PRICES · STOCK</span><h3>الأوزان والتسعير والمخزون</h3><p class="image-help">أدخل الكمية واختر وحدة الوزن. سيُحفظ الوزن داخليًا بالجرام، ويظهر للعميل بالوحدة التي اخترتها.</p></div><button class="ghost-btn" id="addVariantRow" type="button">＋ إضافة وزن</button></div>
+              <div id="adminVariantRows" class="variant-editor-list"></div>
+            </div>
+            <div class="editor-subsection">
+              <div class="panel-head"><div><span class="eyebrow">PRODUCT MEDIA</span><h3>صور المنتج</h3></div></div>
+              <div id="productPublishedImages" class="published-image-list"><div class="empty">احفظ المنتج أولاً لعرض صوره.</div></div>
+              <div id="imageManager">
+                <input id="imageProductSelect" type="hidden">
+                <div class="image-upload-grid">
+                  <div class="image-upload-field"><label for="imageFiles">إضافة صور جديدة</label><input id="imageFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
+                  <div class="image-upload-field"><label for="imageAlt">وصف الصور (اختياري)</label><input id="imageAlt" type="text" maxlength="180" placeholder="مثال: واجهة العبوة"></div>
+                  <label class="image-primary-option"><input id="imagePrimary" type="checkbox" checked> اجعل أول صورة رئيسية عند النشر</label>
+                </div>
+                <div class="image-actions"><button id="uploadImagesBtn" class="primary-btn" type="button">رفع الصور كمسودات خاصة</button></div>
+                <div class="panel-head draft-heading"><div><span class="eyebrow">PRIVATE DRAFTS</span><h3>صور بانتظار النشر</h3></div><button id="refreshImageDrafts" class="ghost-btn" type="button">تحديث</button></div>
+                <div id="imageDraftList" class="image-draft-list"><div class="empty">لا توجد مسودات خاصة حالياً.</div></div>
+                <p class="image-help">تبقى الصور خاصة في Google Drive حتى تنشرها. النشر يضيفها إلى GitHub Pages ويربطها تلقائيًا بهذا المنتج.</p>
+                <div id="imageStatus" class="image-status" role="status" aria-live="polite"></div>
+              </div>
+            </div>
+            <div class="editor-actions editor-main-actions"><button class="primary-btn" type="submit" id="saveAdminProduct">حفظ المنتج وكل تعديلاته</button></div>
           </form>
-          <div class="image-status" id="productAdminStatus" role="status"></div>
+          <div class="image-status" id="productAdminStatus" role="status" aria-live="polite"></div>
         </div>
         <div class="panel">
           <div class="panel-head"><div><span class="eyebrow">SHEETS CATALOG</span><h3>المنتجات المسجلة</h3></div><button class="ghost-btn" id="refreshAdminCatalog" type="button">تحديث البيانات</button></div>
-          <div class="table-wrap"><table><thead><tr><th>المنتج</th><th>المعرّف</th><th>التصنيف</th><th>الأوزان</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody id="adminProductsTable"></tbody></table></div>
-        </div>
-        <div class="panel">
-          <div class="panel-head"><div><span class="eyebrow">PRODUCT VARIANTS</span><h3>إدارة الأوزان والأسعار والمخزون</h3></div></div>
-          <form id="adminVariantForm" class="admin-editor-grid">
-            <input type="hidden" id="adminVariantId">
-            <label class="editor-wide">المنتج<select id="adminVariantProduct" required><option value="">اختر المنتج</option></select></label>
-            <label>اسم الوزن<input id="adminVariantName" required maxlength="80" placeholder="250 جرام"></label>
-            <label>الوزن بالجرام<input id="adminVariantWeight" type="number" min="1" required></label>
-            <label>السعر<input id="adminVariantPrice" type="number" min="0" step="0.01" required></label>
-            <label>العملة<select id="adminVariantCurrency"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option></select></label>
-            <label>الكمية المتاحة<input id="adminVariantStock" type="number" min="0" step="1" value="0" required></label>
-            <label>رمز SKU<input id="adminVariantSku" maxlength="100"></label>
-            <label>الحالة<select id="adminVariantStatus"><option value="active">نشط</option><option value="inactive">متوقف</option><option value="draft">مسودة</option><option value="archived">مؤرشف</option></select></label>
-            <div class="editor-actions"><button class="primary-btn" type="submit">حفظ الوزن والسعر</button></div>
-          </form>
-          <div class="table-wrap"><table><thead><tr><th>المنتج</th><th>الخيار</th><th>السعر</th><th>المخزون</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="adminVariantsTable"></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>المنتج</th><th>المعرّف</th><th>التصنيف</th><th>الأوزان</th><th>الصور</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody id="adminProductsTable"></tbody></table></div>
         </div>
       </div>
-      <div class="panel"><div class="panel-head"><div><span class="eyebrow">LOCAL DEMO</span><h3>ملخص بيانات العرض التجريبية القديمة</h3></div></div><div class="table-wrap"><table><thead><tr><th>المحصول</th><th>المنشأ</th><th>السعر</th><th>العملة</th><th>المخزون</th><th>الكمية المطلوبة</th><th>الحالة</th></tr></thead><tbody id="productsTable"></tbody></table></div></div>
-    </section>
-    <section id="images" class="tab-panel">
-      <div class="section-intro"><div><span class="eyebrow">PRODUCT MEDIA LIBRARY</span><h2>صور المنتجات</h2><p>ارفع الصور كمسودات خاصة، ثم انشر الصورة المعتمدة إلى متجر أصل.</p></div></div>
-      <div class="panel image-security-note">
-        <strong>كيف تعمل الخصوصية؟</strong>
-        <p>الصور المرفوعة تحفظ أولاً في مجلد Google Drive خاص. لا تصبح متاحة للزوار إلا بعد نشرها، وعند النشر يُنشأ ملف عام للعرض داخل GitHub Pages ويُحفظ رابطه في Google Sheets.</p>
-      </div>
-      <div class="panel" id="imageAuthCard">
-        <div class="panel-head"><div><span class="eyebrow">ADMIN AUTHENTICATION</span><h3>تسجيل الدخول لإدارة الصور</h3></div><span class="panel-icon">⌑</span></div>
-        <form id="imageLoginForm" class="image-login-form">
-          <label for="imageAdminPassword">كلمة مرور إدارة الصور</label>
-          <input id="imageAdminPassword" type="password" autocomplete="current-password" required minlength="12" placeholder="أدخل كلمة المرور التي أعددتها في Apps Script">
-          <button class="primary-btn" type="submit">دخول آمن لإدارة الصور</button>
-        </form>
-        <p class="image-help">تسجيل الدخول نفسه يتيح إدارة المنتجات والصور. تُحفظ تغييرات المنتجات والأوزان مباشرة في Google Sheets.</p>
-      </div>
-      <div id="imageManager" hidden>
-        <div class="panel">
-          <div class="panel-head"><div><span class="eyebrow">PRIVATE IMAGE DRAFTS</span><h3>رفع صور جديدة</h3></div><button id="imageLogout" class="ghost-btn" type="button">تسجيل الخروج</button></div>
-          <div class="image-upload-grid">
-            <div class="image-upload-field">
-              <label for="imageProductSelect">المنتج المرتبط عند النشر</label>
-              <select id="imageProductSelect"><option value="">تحميل المنتجات...</option></select>
-            </div>
-            <div class="image-upload-field">
-              <label for="imageFiles">اختر الصور</label>
-              <input id="imageFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-            </div>
-            <div class="image-upload-field">
-              <label for="imageAlt">وصف الصور (اختياري)</label>
-              <input id="imageAlt" type="text" maxlength="180" placeholder="مثال: عبوة إثيوبيا سيداما - الواجهة الأمامية">
-            </div>
-            <label class="image-primary-option"><input id="imagePrimary" type="checkbox" checked> اجعل الصورة الرئيسية للمنتج عند النشر</label>
-          </div>
-          <div class="image-actions"><button id="uploadImagesBtn" class="primary-btn" type="button">رفع الصور كمسودات خاصة</button></div>
-          <div id="imageStatus" class="image-status" role="status" aria-live="polite"></div>
-        </div>
-        <div class="panel">
-          <div class="panel-head"><div><span class="eyebrow">PRIVATE STORAGE</span><h3>المسودات الخاصة</h3></div><button id="refreshImageDrafts" class="ghost-btn" type="button">تحديث</button></div>
-          <div id="imageDraftList" class="image-draft-list"><div class="empty">سجّل الدخول لعرض المسودات.</div></div>
-        </div>
-      </div>
+      <div hidden><table><tbody id="productsTable"></tbody></table></div>
     </section>
     <section id="orders" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">ORDER MANAGEMENT</span><h2>الطلبات</h2><p>استعرض الطلبات التجريبية وحالاتها.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>التاريخ</th><th>عدد القطع</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
     <section id="discounts" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">INFLUENCER TRACKING</span><h2>أكواد المؤثرين</h2><p>استخدام الأكواد المرتبط بالطلبات المسجلة في هذا المتصفح.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>الكود</th><th>المؤثر</th><th>قيمة الخصم</th><th>مرات الاستخدام</th><th>الحالة</th></tr></thead><tbody id="discountsTable"></tbody></table></div></div></section>
@@ -125,6 +89,6 @@
     <footer>ASL COFFEE · لوحة المعاينة · لا تستخدم بيانات تجارية حقيقية</footer>
   </main>
 </div>
-<div class="preview-gate" id="previewGate"><div class="gate-card"><img src="./ASL_logo.png" alt="أصل"><span class="eyebrow">PRIVATE WORKSPACE</span><h1>مساحة إدارة أصل</h1><p>لوحة الإدارة أصبحت مستقلة عن المتجر. يمكنك فتح وضع المعاينة لمراجعة التحليلات باستخدام بيانات هذا المتصفح.</p><div class="security-note"><strong>تنبيه أمني</strong><span>تسجيل الدخول الحقيقي باسم مستخدم وكلمة مرور لم يُفعّل بعد. GitHub Pages لا يوفر تحققًا خادميًا؛ لن نضع كلمة مرور مكشوفة في ملفات الموقع.</span></div><button id="previewAccess" class="primary-btn">الدخول إلى المعاينة فقط <span>←</span></button><a href="./index.html">العودة إلى واجهة المتجر</a></div></div>
+<div class="preview-gate" id="previewGate"><div class="gate-card"><img src="./ASL_logo.png" alt="أصل"><span class="eyebrow">PRIVATE WORKSPACE</span><h1>لوحة إدارة أصل</h1><p>أدخل كلمة مرور الإدارة للوصول إلى المنتجات والطلبات وبقية أدوات التحكم.</p><form id="imageLoginForm" class="image-login-form"><label for="imageAdminPassword">كلمة مرور الإدارة</label><input id="imageAdminPassword" type="password" autocomplete="current-password" required minlength="12" placeholder="أدخل كلمة المرور"><button class="primary-btn" type="submit">دخول آمن إلى لوحة الإدارة</button></form><p class="image-help">تتم المصادقة والتحقق من الجلسة على Apps Script. لا تُحفظ كلمة المرور في ملفات الموقع.</p><div id="imageStatus" class="image-status" role="status" aria-live="polite"></div><a href="./index.html">العودة إلى واجهة المتجر</a></div></div>
 <script src="./admin.js"></script>
 </body></html>
