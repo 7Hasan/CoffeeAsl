@@ -1,12 +1,18 @@
-# ASL image upload workflow
+# ASL image management
 
-This add-on keeps unpublished originals in a private Google Drive folder. Publishing copies a compressed image into the GitHub Pages branch and creates a ProductImages row in Google Sheets.
+The admin uses one product editor for product details, variants, stock, prices, and images. Unpublished originals stay private in Google Drive. Publishing copies an image into the GitHub Pages branch and links it to the product in Google Sheets.
 
-## 1. Add the Apps Script code
+## 1. Apps Script files
 
-Copy `ASL_ImageUpload_Addon.gs` into the existing Apps Script project as a new script file.
+The existing Apps Script project should contain:
 
-In the existing `doPost(e)`, find the line that parses the incoming JSON body (usually `const body = JSON.parse(e.postData.contents)`). Immediately AFTER that line, and BEFORE the existing `ASL_API_SECRET` validation and before `routeRequest_(body)`, add:
+- The original `Code.gs` and its catalog/database functions.
+- `ASL_ImageUpload_Addon.gs`.
+- The latest `ASL_ProductAdmin_Addon.gs`.
+
+Copy the latest add-on files from this repository when they change. Do not replace the base `Code.gs`.
+
+In the existing `doPost(e)`, after parsing the JSON body and before the `ASL_API_SECRET` check / `routeRequest_(body)`, ensure this image-action route exists:
 
 ```javascript
 if (String(body && body.action || '').indexOf('image') === 0) {
@@ -14,19 +20,19 @@ if (String(body && body.action || '').indexOf('image') === 0) {
 }
 ```
 
-This branch is necessary because image actions have their own server-verified password and expiring session. Do not send the general `ASL_API_SECRET` to the browser. Do not replace the existing `doGet`, `doPost`, `routeRequest_`, or any database functions.
+The product, variant, image, and order administration actions use the same server-verified image admin session. Never expose the general `ASL_API_SECRET` to the browser.
 
-## 2. Create the private draft folder
+## 2. Private image draft folder
 
-Run `setupAslImageStorage()` once from the Apps Script editor and approve the Google Drive permission. It creates a private folder and stores its ID in Script Properties. Do not share that folder.
+Run `setupAslImageStorage()` once from the Apps Script editor and approve Google Drive permission. It creates a private folder and records its ID in Script Properties. Do not share this folder.
 
-## 3. Add Script Properties
+## 3. Required Script Properties
 
-Apps Script > Project Settings > Script Properties:
+Apps Script → Project Settings → Script Properties:
 
 | Property | Value |
 |---|---|
-| `ASL_IMAGE_ADMIN_PASSWORD` | A unique password of at least 16 characters. Do not send it in chat or commit it to GitHub. |
+| `ASL_IMAGE_ADMIN_PASSWORD` | A unique strong password, preferably 16+ characters. Do not send it in chat or commit it to GitHub. |
 | `ASL_GITHUB_TOKEN` | A fine-grained GitHub token for only `7Hasan/CoffeeAsl`, with Contents: Read and write. |
 | `ASL_GITHUB_OWNER` | `7Hasan` |
 | `ASL_GITHUB_REPO` | `CoffeeAsl` |
@@ -36,17 +42,24 @@ The add-on creates `ASL_PRIVATE_IMAGE_FOLDER_ID` automatically.
 
 ## 4. Deploy the Apps Script update
 
-Deploy > Manage deployments > Edit > New version > Deploy. Keep Execute as: Me and access: Anyone, as used by the existing read-only catalog endpoint.
+Choose **Deploy → Manage deployments → Edit → New version → Deploy**. Keep the same web app URL used by the storefront and admin panel.
 
-## 5. Test
+## 5. Use the admin panel
 
-Open `admin.html` on the deployed GitHub Pages site, open **صور المنتجات**, sign in using the password stored in Script Properties, upload a test image, and confirm it appears under private drafts. Only then choose a product and click **نشر وربط بمنتج**.
+1. Open `/admin.html`.
+2. Enter the password stored in `ASL_IMAGE_ADMIN_PASSWORD`. Login is the first screen of the admin panel.
+3. The **المنتجات والمخزون** section is the unified product editor.
+4. Edit a product to load its data, all existing weight options, and published photos.
+5. Add an amount and choose **جم** or **كجم** for each weight. The system stores canonical grams and generates the display label, such as `250 جم` or `1 كجم`.
+6. Upload photos inside the same product form. Uploaded drafts remain private until you choose to publish them.
+7. The product must be active before its photo can be published.
 
-The image is not public until publishing. Once published, its URL is public by design, while the GitHub token and private Drive original remain inaccessible to visitors.
+The admin list provides a single edit action for all product details, variants, and photos. There is no separate images tab or separate variants form.
 
 ## Security notes
 
-- Never put the GitHub token or the image admin password in HTML, JavaScript, or GitHub.
-- The existing general admin preview gate is still a demo gate; this image workflow has its own server-verified password and expiring server-side session.
-- Published GitHub Pages images are public. Private originals remain in Drive.
-- Test the Apps Script POST/CORS path before relying on uploads. The admin UI sends simple `text/plain` POST requests to avoid a preflight request.
+- Never put the GitHub token or admin password in HTML, JavaScript, or GitHub.
+- Login is verified on Apps Script and uses a server-side expiring session.
+- Original image files and unpublished drafts remain private in Drive.
+- A published product image is public by design because it is served from GitHub Pages.
+- The admin UI sends simple `text/plain` POST requests to the Apps Script endpoint.
