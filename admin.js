@@ -101,6 +101,7 @@ document.getElementById('imageLoginForm').addEventListener('submit', async event
     await loadImageProducts();
     await loadImageDrafts();
     await loadAdminOrders();
+    openTab('products');
     setLoginStatus('');
     setImageStatus('تم تسجيل الدخول. يمكنك الآن إدارة المنتجات والطلبات من لوحة واحدة.', 'success');
   } catch (error) {
@@ -518,7 +519,7 @@ document.getElementById('imageDraftList').addEventListener('click', async event 
 if (imageSession()) {
   showImageManager(true);
   Promise.all([loadAdminCatalog(), loadImageDrafts(), loadAdminOrders()])
-    .then(() => setLoginStatus(''))
+    .then(() => { openTab('products'); setLoginStatus(''); })
     .catch(error => {
       sessionStorage.removeItem(ASL_IMAGE_SESSION_KEY);
       showImageManager(false);
