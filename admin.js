@@ -147,6 +147,7 @@ async function loadAdminCatalog() {
     if (panel) panel.hidden = false;
     if (hint) hint.hidden = true;
     renderAdminCatalog();
+    if (typeof renderAdminReports === 'function') renderAdminReports();
     await loadImageProducts();
     setProductAdminStatus('تم تحميل بيانات المنتجات والأوزان والصور من Google Sheets.', 'success');
   } catch (error) {
@@ -455,6 +456,19 @@ function renderAdminReports(){
   document.getElementById('reportCustomers').innerHTML=Object.values(customers).filter(x=>x.count>1).sort((a,b)=>b.count-a.count).map(x=>'<tr><td>'+esc(x.name)+'<small class="order-subline">'+esc(x.phone)+'</small></td><td>'+x.count+'</td><td>'+esc(aslFormatCurrencyTotals(x.totals))+'</td></tr>').join('')||'<tr><td colspan="3">لا يوجد عملاء متكررون ضمن الفترة.</td></tr>';
   const days={};orders.forEach(o=>{const day=String(o.created_at||'').slice(0,10);if(!days[day])days[day]={count:0,totals:{}};days[day].count++;});accepted.forEach(o=>{const day=String(o.created_at||'').slice(0,10);if(!days[day])days[day]={count:0,totals:{}};const cur=o.currency||'غير محددة';days[day].totals[cur]=(days[day].totals[cur]||0)+Number(o.total||0)});
   document.getElementById('reportDays').innerHTML=Object.keys(days).sort().reverse().map(day=>'<tr><td>'+esc(day)+'</td><td>'+days[day].count+'</td><td>'+esc(aslFormatCurrencyTotals(days[day].totals))+'</td></tr>').join('')||'<tr><td colspan="3">لا توجد بيانات ضمن الفترة.</td></tr>';
+  const origins=aslAdminCatalog.origins||[], variants=aslAdminCatalog.variants||[], catalogProducts=aslAdminCatalog.products||[];
+  const inventoryRows=[];
+  catalogProducts.forEach(product=>{
+    const productVariants=variants.filter(v=>String(v.product_id)===String(product.product_id));
+    const origin=(origins.find(x=>String(x.origin_id)===String(product.origin_id))||{}).name||product.origin_id||'—';
+    if(!productVariants.length) inventoryRows.push({product:product.name,origin,variant:'—',stock:'—',status:product.status||'—'});
+    productVariants.forEach(v=>inventoryRows.push({product:product.name,origin,variant:v.variant_name||v.weight_grams+' جم',stock:Number(v.stock_quantity||0),status:v.status||'—'}));
+  });
+  const lowStock=inventoryRows.filter(x=>typeof x.stock==='number'&&x.stock<=5).length;
+  const inventoryRoot=document.getElementById('reportInventory');
+  if(inventoryRoot) inventoryRoot.innerHTML=inventoryRows.map(x=>'<tr><td>'+esc(x.product)+'</td><td>'+esc(x.origin)+'</td><td>'+esc(x.variant)+'</td><td>'+esc(String(x.stock))+'</td><td>'+esc(x.status)+'</td></tr>').join('')||'<tr><td colspan="5">لا توجد بيانات مخزون.</td></tr>';
+  const inventorySummary=document.getElementById('reportInventorySummary');
+  if(inventorySummary) inventorySummary.textContent='لقطة المخزون الحالية: '+inventoryRows.length+' خيارًا/سطرًا، منها '+lowStock+' خيارات بمخزون 5 أو أقل. المخزون الحالي ليس مقيدًا بتاريخ التقرير.';
   document.getElementById('reportStatus').textContent='يشمل التقرير '+orders.length+' طلبًا من '+(document.getElementById('reportFrom').value||'بداية السجل')+' إلى '+(document.getElementById('reportTo').value||'نهاية السجل')+'. قيمة الطلبات المقبولة تستبعد الطلبات المعلقة والملغاة، ولا تخصم تكلفة البضاعة أو التشغيل.';
 }
 function exportAdminReportCsv(){
@@ -469,20 +483,32 @@ async function loadAdminBackupStatus(){
   const status=document.getElementById('backupStatus');status.textContent='جارٍ تحميل إعدادات النسخ…';
   try{
     const result=await imageApi({action:'imageAdminBackupStatus',sessionToken:imageSession()});
-    document.getElementById('backupMode').value=result.mode||'manual';
-    status.textContent='الوضع الحالي: '+(result.mode==='daily'?'تلقائي يوميًا مع نسخة شاملة أسبوعيًا':result.mode==='weekly'?'تلقائي أسبوعيًا':'يدوي')+' · الاحتفاظ '+result.retentionDays+' يومًا · '+result.schedule;
-    document.getElementById('backupHistory').innerHTML=(result.history||[]).map(x=>'<div class="backup-history-item"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.createdAt)+' · '+(x.fullAssetsBackup?'نسخة شاملة':'قاعدة البيانات')+'</small></div><div><span class="tag">'+(x.completed?'مكتملة':'غير مكتملة / قديمة')+'</span> <a class="text-btn" href="https://drive.google.com/drive/folders/'+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">فتح النسخة في Drive</a></div></div>').join('')||'<div class="empty">لا توجد نسخ احتياطية بعد.</div>';
+    document.getElementById('backupEnabled').checked=!!result.enabled;
+    document.getElementById('backupIntervalUnit').value=result.intervalUnit||'day';
+    document.getElementById('backupIntervalValue').value=result.intervalValue||1;
+    status.textContent=(result.enabled?'التلقائي مفعّل':'التلقائي متوقف')+' · '+result.schedule+' · الاحتفاظ '+result.retentionDays+' يومًا. النسخ اليدوي متاح دائمًا.';
+    document.getElementById('backupHistory').innerHTML=(result.history||[]).map(x=>'<div class="backup-history-item"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.createdAt)+' · '+(x.fullAssetsBackup?'نسخة شاملة':'قاعدة البيانات')+' · '+esc(x.sourceMode||'')+'</small></div><div><span class="tag">'+(x.completed?'مكتملة':'غير مكتملة / قديمة')+'</span> <a class="text-btn" href="https://drive.google.com/drive/folders/'+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">فتح النسخة في Drive</a></div></div>').join('')||'<div class="empty">لا توجد نسخ احتياطية بعد.</div>';
   }catch(error){status.textContent='تعذر تحميل حالة النسخ: '+error.message;}
 }
 async function saveAdminBackupMode(){
-  const button=document.getElementById('saveBackupMode'),mode=document.getElementById('backupMode').value;button.disabled=true;
-  try{await imageApi({action:'imageAdminBackupConfigure',sessionToken:imageSession(),mode});await loadAdminBackupStatus();alert('تم حفظ إعداد النسخ الاحتياطي.');}
-  catch(error){alert('تعذر حفظ الإعداد: '+error.message);}
+  const button=document.getElementById('saveBackupMode');
+  const enabled=document.getElementById('backupEnabled').checked;
+  const intervalUnit=document.getElementById('backupIntervalUnit').value;
+  const intervalValue=Number(document.getElementById('backupIntervalValue').value);
+  if(!Number.isInteger(intervalValue)||intervalValue<1){alert('أدخل فاصلًا زمنيًا صحيحًا.');return;}
+  button.disabled=true;
+  try{
+    await imageApi({action:'imageAdminBackupConfigure',sessionToken:imageSession(),enabled,intervalUnit,intervalValue});
+    await loadAdminBackupStatus();
+    alert(enabled?'تم حفظ جدول النسخ التلقائي.':'تم إيقاف النسخ التلقائي. يمكنك النسخ يدويًا في أي وقت.');
+  }catch(error){alert('تعذر حفظ الإعداد: '+error.message);}
   finally{button.disabled=false;}
 }
 async function runAdminBackupNow(){
-  const button=document.getElementById('runBackupNow');if(!confirm('إنشاء نسخة شاملة الآن؟ ستشمل قاعدة البيانات والملفات الخاصة وأرشيف الموقع، وقد تستغرق بعض الوقت.'))return;button.disabled=true;document.getElementById('backupStatus').textContent='جارٍ إنشاء النسخة الشاملة…';
-  try{const result=await imageApi({action:'imageAdminBackupRunNow',sessionToken:imageSession()});await loadAdminBackupStatus();alert('اكتملت النسخة الاحتياطية.');}
+  const button=document.getElementById('runBackupNow');
+  if(!confirm('إنشاء نسخة شاملة الآن؟ ستشمل قاعدة البيانات والملفات الخاصة وأرشيف الموقع، وقد تستغرق بعض الوقت.'))return;
+  button.disabled=true;document.getElementById('backupStatus').textContent='جارٍ إنشاء النسخة الشاملة…';
+  try{await imageApi({action:'imageAdminBackupRunNow',sessionToken:imageSession()});await loadAdminBackupStatus();alert('اكتملت النسخة الاحتياطية الشاملة.');}
   catch(error){document.getElementById('backupStatus').textContent='فشلت النسخة: '+error.message;alert('تعذر إنشاء النسخة: '+error.message);}
   finally{button.disabled=false;}
 }
@@ -504,6 +530,7 @@ function renderAdminOrders() {
 document.getElementById('exportOrdersCsv')?.addEventListener('click', exportAdminOrdersCsv);
 document.getElementById('runReport')?.addEventListener('click',renderAdminReports);
 document.getElementById('exportReport')?.addEventListener('click',exportAdminReportCsv);
+document.getElementById('reportInventoryCsv')?.addEventListener('click',exportAslInventoryCsv);
 document.getElementById('saveBackupMode')?.addEventListener('click',saveAdminBackupMode);
 document.getElementById('runBackupNow')?.addEventListener('click',runAdminBackupNow);
 document.getElementById('refreshBackups')?.addEventListener('click',loadAdminBackupStatus);
