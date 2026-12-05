@@ -38,14 +38,7 @@ function showImageManager(isLoggedIn) {
   imageManager.hidden = !isLoggedIn;
 }
 
-async function loadImageProducts() {
-  const select = document.getElementById('imageProductSelect');
-  if (!select) return;
-  const selected = select.value;
-  const products = (typeof aslAdminCatalog !== 'undefined' && aslAdminCatalog.products) ? aslAdminCatalog.products : [];
-  select.innerHTML = products.map(p => '<option value="' + esc(p.product_id) + '">' + esc(p.name) + '</option>').join('');
-  if (selected && products.some(p => String(p.product_id) === String(selected))) select.value = selected;
-}
+async function loadImageProducts() { return; }
 
 async function loadImageDrafts() {
   const result = await imageApi({ action: 'imageListDrafts', sessionToken: imageSession() });
@@ -113,73 +106,6 @@ document.getElementById('imageLoginForm').addEventListener('submit', async event
   } catch (error) {
     setLoginStatus(error.message, 'error');
   } finally {
-    button.disabled = false;
-  }
-});
-
-document.getElementById('imageLogout').addEventListener('click', () => {
-  sessionStorage.removeItem(ASL_IMAGE_SESSION_KEY);
-  showImageManager(false);
-  setImageStatus('تم تسجيل الخروج من إدارة الصور.');
-});
-
-document.getElementById('refreshImageDrafts').addEventListener('click', async () => {
-  try { await loadImageDrafts(); setImageStatus('تم تحديث المسودات.'); }
-  catch (error) { setImageStatus(error.message, 'error'); }
-});
-
-document.getElementById('uploadImagesBtn').addEventListener('click', async () => {
-  const input = document.getElementById('imageFiles');
-  const files = [...(input.files || [])];
-  if (!files.length) return setImageStatus('اختر صورة واحدة على الأقل أولاً.', 'error');
-  const button = document.getElementById('uploadImagesBtn');
-  button.disabled = true;
-  let completed = 0;
-  try {
-    for (const file of files) {
-      setImageStatus('تجهيز ورفع الصورة ' + (completed + 1) + ' من ' + files.length + ': ' + file.name);
-      const prepared = await compressImageFile(file);
-      await imageApi({
-        action: 'imageDraftUpload',
-        sessionToken: imageSession(),
-        fileName: prepared.fileName,
-        mimeType: prepared.mimeType,
-        base64: prepared.base64
-      });
-      completed++;
-    }
-    input.value = '';
-    await loadImageDrafts();
-    setImageStatus('تم رفع ' + completed + ' صورة إلى المساحة الخاصة بنجاح. لم تُنشر بعد.', 'success');
-  } catch (error) {
-    setImageStatus('اكتمل رفع ' + completed + ' من ' + files.length + '. ' + error.message, 'error');
-  } finally {
-    button.disabled = false;
-  }
-});
-
-document.getElementById('imageDraftList').addEventListener('click', async event => {
-  const button = event.target.closest('[data-publish-draft]');
-  if (!button) return;
-  const productId = document.getElementById('imageProductSelect').value;
-  if (!productId) return setImageStatus('اختر المنتج الذي ستربط به الصورة أولاً.', 'error');
-  const productName = document.getElementById('imageProductSelect').selectedOptions[0]?.textContent || '';
-  if (!confirm('نشر هذه الصورة للعامة وربطها بمنتج ' + productName + '؟')) return;
-  button.disabled = true;
-  setImageStatus('جارٍ نشر الصورة إلى GitHub Pages وتسجيل رابطها في Google Sheets...');
-  try {
-    const result = await imageApi({
-      action: 'imagePublishDraft',
-      sessionToken: imageSession(),
-      draftId: button.dataset.publishDraft,
-      productId,
-      altText: document.getElementById('imageAlt').value.trim(),
-      isPrimary: document.getElementById('imagePrimary').checked
-    });
-    await loadImageDrafts();
-    setImageStatus('تم نشر الصورة وربطها بالمنتج. الرابط: ' + result.imageUrl, 'success');
-  } catch (error) {
-    setImageStatus(error.message, 'error');
     button.disabled = false;
   }
 });
