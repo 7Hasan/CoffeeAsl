@@ -22,6 +22,11 @@ The backup root is `ASL_AUTOMATED_BACKUPS`. Keep it private. A failed run writes
    `restoreAslPrivateReceiptsFromBackup('BACKUP_FOLDER_ID', 'RESTORE_ASL_RECEIPTS')`
 3. The function copies missing private receipt files back and reconnects their IDs in the Orders sheet.
 
+## Restore private image drafts
+1. Open the dated backup folder ID (the parent folder containing `Private image drafts`).
+2. In Apps Script, run:
+   `restoreAslPrivateImageDraftsFromBackup('BACKUP_FOLDER_ID', 'RESTORE_ASL_IMAGE_DRAFTS')`
+
 ## Restore the website
 GitHub keeps the branch history and the weekly backup contains a ZIP of the branch and published product images. For normal code mistakes, use GitHub's commit history to revert the bad commit on `feat/store-foundation`. For a full archive restore, download and extract the ZIP, then restore the files to the same branch. Never push recovery changes to `main`.
 
