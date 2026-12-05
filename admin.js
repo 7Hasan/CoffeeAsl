@@ -158,15 +158,10 @@ async function loadAdminCatalog() {
 
 function renderAdminCatalog() {
   const categorySelect = document.getElementById('adminProductCategory');
-  const originSelect = document.getElementById('adminProductOrigin');
   const currentCategory = categorySelect.value;
-  const currentOrigin = originSelect.value;
   categorySelect.innerHTML = '<option value="">بدون تصنيف</option>' +
     (aslAdminCatalog.categories || []).map(x => '<option value="' + esc(x.category_id) + '">' + esc(x.name) + '</option>').join('');
-  originSelect.innerHTML = '<option value="">غير محدد</option>' +
-    (aslAdminCatalog.origins || []).map(x => '<option value="' + esc(x.origin_id) + '">' + esc([x.country,x.region].filter(Boolean).join(' · ')) + '</option>').join('');
   if (currentCategory) categorySelect.value = currentCategory;
-  if (currentOrigin) originSelect.value = currentOrigin;
 
   document.getElementById('adminProductsTable').innerHTML = (aslAdminCatalog.products || []).map(p => {
     const variants = aslAdminCatalog.variants.filter(v => String(v.product_id) === String(p.product_id));
@@ -191,7 +186,7 @@ function addAdminVariantRow(variant={}) {
   row.dataset.variantId = variant.variant_id || '';
   row.innerHTML =
     '<div class="variant-row-main">' +
-      '<label>الوزن <div class="weight-input"><input data-variant-weight type="number" min="0.001" step="0.001" required value="' + esc(amount) + '" placeholder="مثال: 250"><select data-variant-unit aria-label="وحدة الوزن"><option value="g">جم</option><option value="kg">كجم</option></select></div></label>' +
+      '<label>الوزن <div class="weight-input"><input data-variant-weight type="number" min="0.001" step="0.001" required value="' + esc(amount) + '" placeholder="مثال: 250"><select data-variant-unit aria-label="وحدة الوزن"><option value="g">جرام</option><option value="kg">كيلو</option></select></div></label>' +
       '<label>السعر<input data-variant-price type="number" min="0" step="0.01" required value="' + esc(variant.price ?? '') + '"></label>' +
       '<label>العملة<select data-variant-currency><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option></select></label>' +
       '<label>المخزون<input data-variant-stock type="number" min="0" step="1" required value="' + esc(variant.stock_quantity ?? 0) + '"></label>' +
@@ -204,7 +199,7 @@ function addAdminVariantRow(variant={}) {
   const refreshLabel = () => {
     const qty = Number(row.querySelector('[data-variant-weight]').value || 0);
     const u = row.querySelector('[data-variant-unit]').value;
-    row.querySelector('.variant-unit-preview').textContent = qty ? 'سيظهر للعميل: ' + qty + (u === 'kg' ? ' كجم' : ' جم') : 'أدخل الوزن ووحدته';
+    row.querySelector('.variant-unit-preview').textContent = qty ? 'سيظهر للعميل: ' + qty + (u === 'kg' ? ' كيلو' : ' جرام') : 'أدخل الوزن ووحدته';
   };
   row.querySelector('[data-variant-weight]').addEventListener('input', refreshLabel);
   row.querySelector('[data-variant-unit]').addEventListener('change', refreshLabel);
@@ -296,7 +291,7 @@ document.getElementById('adminProductForm').addEventListener('submit', async eve
     if (!Number.isFinite(amount) || amount <= 0 || !Number.isFinite(grams) || grams > 100000) {
       return setProductAdminStatus('تحقق من قيمة الوزن ووحدته في كل خيار.', 'error');
     }
-    const label = String(amount) + (unit === 'kg' ? ' كجم' : ' جم');
+    const label = String(amount) + (unit === 'kg' ? ' كيلو' : ' جرام');
     variants.push({
       variant_id: row.dataset.variantId || makeAslId('VAR'),
       product_id: id,
