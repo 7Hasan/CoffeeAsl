@@ -40,7 +40,7 @@ function aslHandleProductAdminAction_(body) {
       return aslAdminBackupGetStatus_();
 
     case 'imageAdminBackupConfigure':
-      return aslAdminBackupConfigure_(body.mode);
+      return aslAdminBackupConfigure_({ enabled: body.enabled, intervalUnit: body.intervalUnit, intervalValue: body.intervalValue });
 
     case 'imageAdminBackupRunNow':
       return aslAdminBackupRunNow_();
