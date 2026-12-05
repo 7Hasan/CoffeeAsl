@@ -461,7 +461,7 @@ function exportAdminReportCsv(){
   const orders=aslReportOrders();if(!orders.length)return alert('لا توجد بيانات في الفترة المحددة.');
   const columns=['رقم الطلب','تاريخ الطلب','حالة الطلب','اسم العميل','الهاتف','المدينة','العنوان','المنتج','معرّف المنتج','الخيار','الوزن بالجرام','سعر الوحدة','الكمية','إجمالي السطر','عملة الطلب','إجمالي الطلب'];
   const rows=[];orders.forEach(o=>{(o.items||[]).forEach(it=>rows.push([o.order_id,o.created_at,adminOrderStatusLabel(o.status),o.customer_name,o.phone,o.city,o.address,it.product_name||'',it.product_id,it.variant_name||'',it.weight_grams,it.unit_price,it.quantity,it.line_total,o.currency,o.total]));if(!(o.items||[]).length)rows.push([o.order_id,o.created_at,adminOrderStatusLabel(o.status),o.customer_name,o.phone,o.city,o.address,'','','','','','','',o.currency,o.total]);});
-  const csv='\\uFEFF'+[columns,...rows].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+    const csv='\uFEFF'+[columns,...rows].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='ASL-study-'+(document.getElementById('reportFrom').value||'start')+'-'+(document.getElementById('reportTo').value||'end')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function loadAdminBackupStatus(){
