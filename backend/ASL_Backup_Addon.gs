@@ -49,6 +49,8 @@ function aslAdminBackupGetStatus_() {
     intervalValue: value,
     schedule: enabled ? ('نسخة قاعدة البيانات كل ' + value + ' ' + aslBackupUnitLabel_(unit) + '، ونسخة شاملة أسبوعيًا') : 'النسخ التلقائي متوقف — النسخ اليدوي متاح',
     retentionDays: Number(props.getProperty('ASL_BACKUP_RETENTION_DAYS') || 45),
+    maxDatabaseBackups: 288,
+    maxFullBackups: 12,
     history: history.slice(0, 30)
   };
 }
@@ -197,14 +199,29 @@ function aslBackupGitHubSource_(props, backupFolder, stamp) {
 function aslBackupPruneOld_(root, retentionDays) {
   const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
   const folders = root.getFolders();
+  const databaseBackups = [];
+  const fullBackups = [];
   while (folders.hasNext()) {
     const folder = folders.next();
-    const match = folder.getName().match(/^ASL_BACKUP_(\d{8})_(\d{6})$/);
-    if (!match) continue;
-    const y = Number(match[1].slice(0,4)), m = Number(match[1].slice(4,6))-1, d = Number(match[1].slice(6,8));
-    const hh = Number(match[2].slice(0,2)), mm = Number(match[2].slice(2,4)), ss = Number(match[2].slice(4,6));
-    if (new Date(y,m,d,hh,mm,ss).getTime() < cutoff) folder.setTrashed(true);
+    if (!/^ASL_BACKUP_\\d{8}_\\d{6}$/.test(folder.getName())) continue;
+    const created = folder.getDateCreated().getTime();
+    if (created < cutoff) {
+      folder.setTrashed(true);
+      continue;
+    }
+    let manifest = {};
+    const manifests = folder.getFilesByName('backup-manifest.json');
+    if (manifests.hasNext()) {
+      try { manifest = JSON.parse(manifests.next().getBlob().getDataAsString()); } catch (_) {}
+    }
+    (manifest.fullAssetsBackup === true ? fullBackups : databaseBackups).push({ folder: folder, created: created });
   }
+  databaseBackups.sort((a,b) => b.created-a.created);
+  fullBackups.sort((a,b) => b.created-a.created);
+  // Bounded retention prevents very frequent schedules (for example every 30 minutes)
+  // from creating an unbounded number of Drive spreadsheet copies.
+  databaseBackups.slice(288).forEach(x => x.folder.setTrashed(true));
+  fullBackups.slice(12).forEach(x => x.folder.setTrashed(true));
 }
 
 /**
