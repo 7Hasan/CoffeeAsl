@@ -203,7 +203,7 @@ function aslBackupPruneOld_(root, retentionDays) {
   const fullBackups = [];
   while (folders.hasNext()) {
     const folder = folders.next();
-    if (!/^ASL_BACKUP_\\d{8}_\\d{6}$/.test(folder.getName())) continue;
+    if (!/^ASL_BACKUP_\d{8}_\d{6}$/.test(folder.getName())) continue;
     const created = folder.getDateCreated().getTime();
     if (created < cutoff) {
       folder.setTrashed(true);
