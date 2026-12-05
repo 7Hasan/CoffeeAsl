@@ -486,7 +486,7 @@ async function loadAdminBackupStatus(){
     document.getElementById('backupEnabled').checked=!!result.enabled;
     document.getElementById('backupIntervalUnit').value=result.intervalUnit||'day';
     document.getElementById('backupIntervalValue').value=result.intervalValue||1;
-    status.textContent=(result.enabled?'التلقائي مفعّل':'التلقائي متوقف')+' · '+result.schedule+' · الاحتفاظ '+result.retentionDays+' يومًا. النسخ اليدوي متاح دائمًا.';
+    status.textContent=(result.enabled?'التلقائي مفعّل':'التلقائي متوقف')+' · '+result.schedule+' · الاحتفاظ حتى '+result.retentionDays+' يومًا أو آخر '+(result.maxDatabaseBackups||288)+' نسخة قاعدة بيانات و'+(result.maxFullBackups||12)+' نسخة شاملة. النسخ اليدوي متاح دائمًا.';
     document.getElementById('backupHistory').innerHTML=(result.history||[]).map(x=>'<div class="backup-history-item"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.createdAt)+' · '+(x.fullAssetsBackup?'نسخة شاملة':'قاعدة البيانات')+' · '+esc(x.sourceMode||'')+'</small></div><div><span class="tag">'+(x.completed?'مكتملة':'غير مكتملة / قديمة')+'</span> <a class="text-btn" href="https://drive.google.com/drive/folders/'+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">فتح النسخة في Drive</a></div></div>').join('')||'<div class="empty">لا توجد نسخ احتياطية بعد.</div>';
   }catch(error){status.textContent='تعذر تحميل حالة النسخ: '+error.message;}
 }
