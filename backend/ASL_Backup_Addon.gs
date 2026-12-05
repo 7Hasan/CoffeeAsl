@@ -1,85 +1,11 @@
-/**
- * ASL Coffee — scheduled backups and guarded database restore.
- *
- * Add this file to the existing Apps Script project. It relies on the
- * existing ASL_IMAGE_SPREADSHEET_ID and Script Properties used by image/order addons.
- *
- * Run setupAslDailyBackup() once from the Apps Script editor and authorize it.
- * Daily: spreadsheet snapshot. Every Sunday: also archive GitHub source/assets,
- * private payment receipts and private image drafts. Retains 45 days.
- */
-
-function setupAslDailyBackup() {
-  const props = PropertiesService.getScriptProperties();
-  let rootId = props.getProperty('ASL_AUTOMATED_BACKUP_FOLDER_ID');
-  let root;
-  try { root = rootId ? DriveApp.getFolderById(rootId) : null; } catch (_) { root = null; }
-  if (!root) {
-    root = DriveApp.createFolder('ASL_AUTOMATED_BACKUPS');
-    root.setDescription('Private automated backups for ASL Coffee. Do not share publicly.');
-    props.setProperty('ASL_AUTOMATED_BACKUP_FOLDER_ID', root.getId());
-  }
-  ScriptApp.getProjectTriggers().forEach(trigger => {
-    if (trigger.getHandlerFunction() === 'runAslDailyBackup') ScriptApp.deleteTrigger(trigger);
-  });
-  ScriptApp.newTrigger('runAslDailyBackup').timeBased().everyDays(1).atHour(3).create();
-  return { ok: true, folderId: root.getId(), schedule: 'Daily around 03:00 script timezone', retentionDays: 45 };
-}
-
-function runAslDailyBackup() {
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) throw new Error('Backup is already running.');
-  let backupFolder = null;
-  try {
-    const props = PropertiesService.getScriptProperties();
-    const rootId = props.getProperty('ASL_AUTOMATED_BACKUP_FOLDER_ID');
-    if (!rootId) throw new Error('Run setupAslDailyBackup() first.');
-    if (typeof ASL_IMAGE_SPREADSHEET_ID === 'undefined' || !ASL_IMAGE_SPREADSHEET_ID) {
-      throw new Error('ASL_IMAGE_SPREADSHEET_ID is missing from the existing Apps Script project.');
-    }
-    const now = new Date();
-    const stamp = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-    const root = DriveApp.getFolderById(rootId);
-    backupFolder = root.createFolder('ASL_BACKUP_' + stamp);
-    const sourceSpreadsheet = DriveApp.getFileById(ASL_IMAGE_SPREADSHEET_ID);
-    const sheetCopy = sourceSpreadsheet.makeCopy('ASL_DATABASE_' + stamp, backupFolder);
-    const manifest = {
-      createdAt: now.toISOString(),
-      spreadsheetBackupId: sheetCopy.getId(),
-      fullAssetsBackup: now.getDay() === 0,
-      notes: ['Daily Google Sheets snapshot', 'Weekly private-file and GitHub source archive'],
-      completed: false
-    };
-
-    if (now.getDay() === 0) {
-      const receiptFolderId = props.getProperty('ASL_PRIVATE_PAYMENT_RECEIPT_FOLDER_ID');
-      const draftFolderId = props.getProperty('ASL_PRIVATE_IMAGE_FOLDER_ID');
-      if (!receiptFolderId || !draftFolderId) {
-        throw new Error('Private receipt or image-draft folder ID is missing in Script Properties.');
-      }
-      const receiptSource = DriveApp.getFolderById(receiptFolderId);
-      const draftSource = DriveApp.getFolderById(draftFolderId);
-      manifest.receiptFiles = aslBackupCopyFolderFiles_(receiptSource, backupFolder.createFolder('Private payment receipts'));
-      manifest.draftFiles = aslBackupCopyFolderFiles_(draftSource, backupFolder.createFolder('Private image drafts'));
-      manifest.githubArchive = aslBackupGitHubSource_(props, backupFolder, stamp);
-    }
-
-    manifest.completed = true;
-    backupFolder.createFile('backup-manifest.json', JSON.stringify(manifest, null, 2), MimeType.PLAIN_TEXT);
-    aslBackupPruneOld_(root, 45);
-    console.log('ASL backup completed: ' + backupFolder.getName());
-    return { ok: true, folderId: backupFolder.getId(), manifest: manifest };
-  } catch (error) {
-    if (backupFolder) {
-      try { backupFolder.createFile('BACKUP-INCOMPLETE.txt', String(error && error.stack || error), MimeType.PLAIN_TEXT); } catch (_) {}
-    }
-    console.error('ASL backup failed: ' + String(error && error.stack || error));
-    throw error;
-  } finally {
-    lock.releaseLock();
-  }
-}
-
+/** ASL backup service. daily, weekly, manual. Daily: DB daily and full weekly. */
+function aslBackupEnsureRoot_(){const p=PropertiesService.getScriptProperties();let id=p.getProperty('ASL_AUTOMATED_BACKUP_FOLDER_ID'),f;try{f=id?DriveApp.getFolderById(id):null}catch(_){f=null}if(!f){f=DriveApp.createFolder('ASL_AUTOMATED_BACKUPS');f.setDescription('Private automated backups for ASL Coffee.');p.setProperty('ASL_AUTOMATED_BACKUP_FOLDER_ID',f.getId())}return f}
+function setupAslDailyBackup(){aslBackupEnsureRoot_();return aslAdminBackupConfigure_('daily')}
+function aslAdminBackupGetStatus_(){const p=PropertiesService.getScriptProperties(),mode=p.getProperty('ASL_BACKUP_MODE')||'manual',root=aslBackupEnsureRoot_(),it=root.getFolders(),history=[];while(it.hasNext()){const f=it.next();if(f.getName().indexOf('ASL_BACKUP_')!==0)continue;let m={};const fs=f.getFilesByName('backup-manifest.json');if(fs.hasNext()){try{m=JSON.parse(fs.next().getBlob().getDataAsString())}catch(_){}}history.push({id:f.getId(),name:f.getName(),createdAt:m.createdAt||f.getDateCreated().toISOString(),completed:m.completed===true,fullAssetsBackup:m.fullAssetsBackup===true})}history.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));return{ok:true,mode:mode,schedule:mode==='daily'?'قاعدة البيانات يوميًا ونسخة شاملة أسبوعيًا':mode==='weekly'?'نسخة شاملة أسبوعيًا':'يدوي فقط',retentionDays:Number(p.getProperty('ASL_BACKUP_RETENTION_DAYS')||45),history:history.slice(0,20)}}
+function aslAdminBackupConfigure_(mode){const m=String(mode||'').toLowerCase();if(['daily','weekly','manual'].indexOf(m)<0)throw new Error('اختر يوميًا أو أسبوعيًا أو يدويًا.');const p=PropertiesService.getScriptProperties();aslBackupEnsureRoot_();p.setProperty('ASL_BACKUP_MODE',m);ScriptApp.getProjectTriggers().forEach(t=>{if(t.getHandlerFunction()==='runAslScheduledBackup')ScriptApp.deleteTrigger(t)});if(m==='daily')ScriptApp.newTrigger('runAslScheduledBackup').timeBased().everyDays(1).atHour(3).create();if(m==='weekly')ScriptApp.newTrigger('runAslScheduledBackup').timeBased().everyWeeks(1).onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(3).create();return{ok:true,mode:m}}
+function aslAdminBackupRunNow_(){return aslRunBackup_(true,'manual')}
+function runAslScheduledBackup(){const m=PropertiesService.getScriptProperties().getProperty('ASL_BACKUP_MODE')||'manual';if(m==='manual')return{ok:true,skipped:true};return aslRunBackup_(m==='weekly'||(m==='daily'&&new Date().getDay()===0),m)}
+function aslRunBackup_(full,sourceMode){const lock=LockService.getScriptLock();if(!lock.tryLock(20000))throw new Error('هناك نسخة احتياطية قيد التنفيذ.');let folder=null;try{const p=PropertiesService.getScriptProperties();if(typeof ASL_IMAGE_SPREADSHEET_ID==='undefined'||!ASL_IMAGE_SPREADSHEET_ID)throw new Error('معرّف قاعدة البيانات غير موجود.');const now=new Date(),stamp=Utilities.formatDate(now,Session.getScriptTimeZone(),'yyyyMMdd_HHmmss'),root=aslBackupEnsureRoot_();folder=root.createFolder('ASL_BACKUP_'+stamp);const copy=DriveApp.getFileById(ASL_IMAGE_SPREADSHEET_ID).makeCopy('ASL_DATABASE_'+stamp,folder);const m={createdAt:now.toISOString(),spreadsheetBackupId:copy.getId(),fullAssetsBackup:!!full,sourceMode:sourceMode,completed:false};if(full){const rid=p.getProperty('ASL_PRIVATE_PAYMENT_RECEIPT_FOLDER_ID'),did=p.getProperty('ASL_PRIVATE_IMAGE_FOLDER_ID');if(!rid||!did)throw new Error('إعداد مجلد سندات الدفع أو مسودات الصور غير مكتمل.');m.receiptFiles=aslBackupCopyFolderFiles_(DriveApp.getFolderById(rid),folder.createFolder('Private payment receipts'));m.draftFiles=aslBackupCopyFolderFiles_(DriveApp.getFolderById(did),folder.createFolder('Private image drafts'));m.githubArchive=aslBackupGitHubSource_(p,folder,stamp)}m.completed=true;folder.createFile('backup-manifest.json',JSON.stringify(m,null,2),MimeType.PLAIN_TEXT);aslBackupPruneOld_(root,Number(p.getProperty('ASL_BACKUP_RETENTION_DAYS')||45));return{ok:true,folderId:folder.getId(),manifest:m}}catch(e){if(folder){try{folder.createFile('BACKUP-INCOMPLETE.txt',String(e&&e.stack||e),MimeType.PLAIN_TEXT)}catch(_){}}throw e}finally{lock.releaseLock()}}
 function aslBackupCopyFolderFiles_(sourceFolder, targetFolder) {
   const files = sourceFolder.getFiles();
   let count = 0;
