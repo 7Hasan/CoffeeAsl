@@ -150,6 +150,41 @@ function restoreAslDatabaseBackup(backupSpreadsheetId, confirmation) {
 }
 
 /**
+ * Restores private image drafts from a weekly backup. Drafts remain private in Drive.
+ */
+function restoreAslPrivateImageDraftsFromBackup(backupFolderId, confirmation) {
+  if (String(confirmation || '') !== 'RESTORE_ASL_IMAGE_DRAFTS') {
+    throw new Error('Restore blocked. Pass the exact confirmation RESTORE_ASL_IMAGE_DRAFTS.');
+  }
+  const props = PropertiesService.getScriptProperties();
+  const liveId = props.getProperty('ASL_PRIVATE_IMAGE_FOLDER_ID');
+  if (!liveId) throw new Error('Live private image-draft folder is not configured.');
+  const backupRoot = DriveApp.getFolderById(String(backupFolderId));
+  const sourceFolders = backupRoot.getFoldersByName('Private image drafts');
+  if (!sourceFolders.hasNext()) throw new Error('This backup does not contain private image drafts.');
+  const source = sourceFolders.next();
+  const target = DriveApp.getFolderById(liveId);
+  const existing = {};
+  const currentFiles = target.getFiles();
+  while (currentFiles.hasNext()) {
+    const file = currentFiles.next();
+    existing[file.getName() + '|' + (file.getDescription() || '')] = true;
+  }
+  const files = source.getFiles();
+  let restored = 0;
+  while (files.hasNext()) {
+    const file = files.next();
+    const key = file.getName() + '|' + (file.getDescription() || '');
+    if (existing[key]) continue;
+    const copy = file.makeCopy(file.getName(), target);
+    copy.setDescription(file.getDescription() || 'ASL_IMAGE_DRAFT');
+    existing[key] = true;
+    restored++;
+  }
+  return { ok: true, restoredFiles: restored };
+}
+
+/**
  * Copies private payment receipts from a weekly backup back into the live
  * receipt folder and reconnects Orders.payment_receipt_file_id by order ID.
  */
