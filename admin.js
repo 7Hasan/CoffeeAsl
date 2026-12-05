@@ -104,6 +104,8 @@ document.getElementById('imageLoginForm').addEventListener('submit', async event
     setLoginStatus('');
     setImageStatus('تم تسجيل الدخول. يمكنك الآن إدارة المنتجات والطلبات من لوحة واحدة.', 'success');
   } catch (error) {
+    sessionStorage.removeItem(ASL_IMAGE_SESSION_KEY);
+    showImageManager(false);
     setLoginStatus(error.message, 'error');
   } finally {
     button.disabled = false;
@@ -149,6 +151,7 @@ async function loadAdminCatalog() {
     setProductAdminStatus(error.message, 'error');
     if (panel) panel.hidden = true;
     if (hint) hint.hidden = false;
+    throw error;
   }
 }
 
