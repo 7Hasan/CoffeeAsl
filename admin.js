@@ -1,5 +1,5 @@
 const KEY='asl_mvp_v1';const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};const db=read(KEY,{products:[],orders:[],discounts:[]});const quizzes=read('asl_quiz_responses_v1',[]);const money=(n,c)=>new Intl.NumberFormat('ar').format(n||0)+' '+(c==='YER'?'ر.ي':'ر.س');const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const statuses={new:'جديد',pending_payment_review:'بانتظار مراجعة السند',payment_verified:'تم التحقق من الدفع',confirmed:'مؤكد',preparing:'قيد التجهيز',shipped:'تم الشحن',delivered:'تم التسليم',cancelled:'ملغي'};const sold={};db.orders.filter(o=>o.status!=='cancelled').forEach(o=>(o.items||[]).forEach(i=>{sold[i.id]=(sold[i.id]||0)+Number(i.qty||0)}));const totalOrders=db.orders.length;const totalItems=Object.values(sold).reduce((a,b)=>a+b,0);const currencies=['YER','SAR'];function metric(label,value,note=''){return '<article class="metric"><span>'+label+'</span><strong>'+value+'</strong><small>'+note+'</small></article>'}function render(){const revenues=currencies.map(c=>({c,n:db.orders.filter(o=>o.currency===c&&o.status!=='cancelled').reduce((s,o)=>s+Number(o.total||0),0)}));document.getElementById('metrics').innerHTML=[metric('إجمالي الطلبات',totalOrders,'كل الطلبات المسجلة محليًا'),metric('القطع المطلوبة',totalItems,'مجموع كميات المنتجات'),metric('المنتجات المنشورة',db.products.filter(p=>p.active).length,'ضمن كتالوج المتجر'),metric('إجمالي المبيعات',revenues.map(x=>money(x.n,x.c)).join(' · '),'مفصولة حسب العملة')].join('');const top=db.products.map(p=>({p,n:sold[p.id]||0})).sort((a,b)=>b.n-a.n);const max=Math.max(1,...top.map(x=>x.n));document.getElementById('topProducts').innerHTML=top.length?top.map((x,i)=>'<div class="rank-row"><span class="rank-number">'+(i+1)+'</span><div class="rank-info"><strong>'+esc(x.p.name)+'</strong><small>'+esc(x.p.origin)+' · '+x.n+' قطعة مطلوبة</small><div class="bar"><i style="width:'+(x.n/max*100)+'%"></i></div></div><b class="rank-value">'+x.n+'</b></div>').join(''):'<div class="empty">لا توجد منتجات مسجلة.</div>';document.getElementById('orderBreakdown').innerHTML=Object.entries(statuses).map(([k,v])=>'<div class="status-row"><span>'+v+'</span><b class="status-count">'+db.orders.filter(o=>o.status===k).length+'</b></div>').join('');document.getElementById('recentOrders').innerHTML=db.orders.slice(0,6).map(o=>'<tr><td><strong>'+esc(o.id)+'</strong></td><td>'+esc(o.name)+'</td><td>'+((o.items||[]).reduce((s,i)=>s+i.qty,0))+' قطع</td><td>'+money(o.total,o.currency)+'</td><td><span class="tag">'+(statuses[o.status]||o.status)+'</span></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا توجد طلبات تجريبية بعد.</td></tr>';document.getElementById('productsTable').innerHTML=db.products.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong></td><td>'+esc(p.origin)+'</td><td>'+money(p.price,p.currency)+'</td><td>'+p.currency+'</td><td>'+p.stock+'</td><td>'+ (sold[p.id]||0)+'</td><td><span class="tag '+(p.stock>0?'good':'bad')+'">'+(p.active?(p.stock>0?'متوفر':'نفد المخزون'):'مخفي')+'</span></td></tr>').join('')||'<tr><td colspan="7" class="empty">لا توجد منتجات.</td></tr>';document.getElementById('ordersTable').innerHTML=db.orders.map(o=>'<tr><td>'+esc(o.id)+'</td><td>'+esc(o.name)+'</td><td>'+esc(o.date)+'</td><td>'+(o.items||[]).reduce((s,i)=>s+i.qty,0)+'</td><td>'+money(o.total,o.currency)+'</td><td><span class="tag">'+(statuses[o.status]||o.status)+'</span></td></tr>').join('')||'<tr><td colspan="6" class="empty">لا توجد طلبات.</td></tr>';document.getElementById('discountsTable').innerHTML=db.discounts.map(c=>'<tr><td><strong>'+esc(c.code)+'</strong></td><td>'+esc(c.influencer)+'</td><td>'+(c.type==='percent'?c.value+'%':c.value)+'</td><td>'+c.uses+' / '+c.limit+'</td><td><span class="tag">'+(c.active?'نشط':'متوقف')+'</span></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا توجد أكواد.</td></tr>';document.getElementById('tasteMetrics').innerHTML=[metric('عدد الاختبارات',quizzes.length,'استجابات مسجلة على هذا المتصفح'),metric('السؤال الأول','الحموضة','واضحة · معتدلة · منخفضة'),metric('عدد الأسئلة',4,'اختبار الذوق الحالي'),metric('مصدر البيانات','محلي','سيتم ربطه لاحقًا بمصدر مركزي')].join('');const keys={acidity:'الحموضة',sweetness:'الحلاوة',flavorGroup:'مجموعة النكهات',body:'القوام'};const labels={high:'واضحة',balanced:'معتدلة / متوازنة',low:'منخفضة',caramel:'كراميل · دبس · شوكولاتة',citrus:'شوكولاتة · لايم · برقوق',dried:'فواكه مجففة · سكر بني · كاكاو',light:'خفيف',medium:'متوسط',full:'ممتلئ'};let counts={};quizzes.forEach(q=>Object.entries(q.answers||{}).forEach(([k,v])=>{const id=k+':'+v;counts[id]=(counts[id]||0)+1}));document.getElementById('tasteBreakdown').innerHTML=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([id,n],i)=>{const [k,v]=id.split(':');return '<div class="rank-row"><span class="rank-number">'+(i+1)+'</span><div class="rank-info"><strong>'+keys[k]+'</strong><small>'+labels[v]+'</small></div><b class="rank-value">'+n+'</b></div>'}).join('')||'<div class="empty">ستظهر تفضيلات العملاء بعد إكمال اختبار الذوق.</div>';document.getElementById('recentQuizzes').innerHTML=quizzes.slice(-6).reverse().map(q=>'<div class="status-row"><span>'+new Date(q.date).toLocaleString('ar')+'</span><b class="taste-pill">'+Object.keys(q.answers||{}).length+' إجابات</b></div>').join('')||'<div class="empty">لا توجد نتائج اختبار بعد.</div>'}
-function openTab(tab){document.querySelectorAll('.tab-panel').forEach(x=>x.classList.toggle('active',x.id===tab));document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));const names={overview:'نظرة عامة',products:'المنتجات والمخزون',orders:'الطلبات',discounts:'أكواد المؤثرين',taste:'تحليل ذوق العملاء'};document.getElementById('pageTitle').textContent=names[tab]||names.overview}
+function openTab(tab){document.querySelectorAll('.tab-panel').forEach(x=>x.classList.toggle('active',x.id===tab));document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));const names={overview:'نظرة عامة',products:'المنتجات والمخزون',orders:'الطلبات',reports:'التقارير والدراسات',backups:'النسخ الاحتياطي',discounts:'أكواد المؤثرين',taste:'تحليل ذوق العملاء'};document.getElementById('pageTitle').textContent=names[tab]||names.overview}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.tab)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.goto)));document.addEventListener('click',e=>{const t=e.target;if(t.dataset.toggleProduct){const p=db.products.find(x=>x.id===t.dataset.toggleProduct);if(p){p.active=!p.active;localStorage.setItem(KEY,JSON.stringify(db));location.reload()}}if(t.dataset.stockProduct){const p=db.products.find(x=>x.id===t.dataset.stockProduct);if(p){const n=prompt('أدخل كمية المخزون الجديدة',String(p.stock));if(n!==null&&n.trim()!==''&&Number.isInteger(Number(n))&&Number(n)>=0){p.stock=Number(n);localStorage.setItem(KEY,JSON.stringify(db));location.reload()}}}if(t.dataset.toggleDiscount){const d=db.discounts.find(x=>x.id===t.dataset.toggleDiscount);if(d){d.active=!d.active;localStorage.setItem(KEY,JSON.stringify(db));location.reload()}}});document.addEventListener('change',e=>{if(e.target.dataset.orderStatus){const o=db.orders.find(x=>x.id===e.target.dataset.orderStatus);if(o){o.status=e.target.value;localStorage.setItem(KEY,JSON.stringify(db));location.reload()}}});document.getElementById('resetDemo').addEventListener('click',()=>{if(confirm('إعادة بيانات المتجر التجريبية؟')){localStorage.removeItem(KEY);localStorage.removeItem('asl_quiz_responses_v1');location.reload()}});render();
 
 
@@ -101,6 +101,7 @@ document.getElementById('imageLoginForm').addEventListener('submit', async event
     await loadImageProducts();
     await loadImageDrafts();
     await loadAdminOrders();
+    await loadAdminBackupStatus();
     openTab('products');
     setLoginStatus('');
     setImageStatus('تم تسجيل الدخول. يمكنك الآن إدارة المنتجات والطلبات من لوحة واحدة.', 'success');
@@ -402,6 +403,7 @@ async function loadAdminOrders() {
     const result = await imageApi({action:'imageAdminOrders',sessionToken:imageSession()});
     aslAdminOrders = result.orders || [];
     renderAdminOrders();
+    renderAdminReports();
     document.getElementById('recentOrders').innerHTML = aslAdminOrders.slice(0,6).map(o =>
       '<tr><td><strong>' + esc(o.order_id) + '</strong></td><td>' + esc(o.customer_name) + '</td><td>' +
       (o.items || []).reduce((sum,x) => sum + Number(x.quantity || 0),0) + ' قطع</td><td>' +
@@ -423,6 +425,68 @@ function exportAdminOrdersCsv() {
   const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   const a = document.createElement('a'); a.href=url; a.download='ASL-orders-' + new Date().toISOString().slice(0,10) + '.csv'; a.click(); URL.revokeObjectURL(url);
 }
+
+function aslReportDateValue(value){const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toISOString().slice(0,10)}
+function aslReportOrders(){
+  const from=document.getElementById('reportFrom')?.value||'0000-01-01',to=document.getElementById('reportTo')?.value||'9999-12-31';
+  return aslAdminOrders.filter(o=>{const day=String(o.created_at||'').slice(0,10);return day>=from&&day<=to});
+}
+function aslCurrencyTotals(records,valueOf){
+  const totals={};records.forEach(x=>{const cur=String(x.currency||'غير محددة');totals[cur]=(totals[cur]||0)+Number(valueOf(x)||0)});return totals;
+}
+function aslFormatCurrencyTotals(totals){return Object.keys(totals).sort().map(cur=>new Intl.NumberFormat('ar').format(totals[cur])+' '+(cur==='YER'?'ر.ي':cur==='SAR'?'ر.س':cur)).join(' · ')||'—'}
+function renderAdminReports(){
+  const orders=aslReportOrders(),accepted=orders.filter(o=>['payment_verified','confirmed','preparing','shipped','delivered'].includes(o.status)),pending=orders.filter(o=>o.status==='pending_payment_review'),cancelled=orders.filter(o=>o.status==='cancelled');
+  const revenue=aslCurrencyTotals(accepted,o=>o.total),pendingValue=aslCurrencyTotals(pending,o=>o.total);
+  const kpis=[
+    ['عدد الطلبات',orders.length],
+    ['طلبات مقبولة / مؤكدة',accepted.length],
+    ['قيمة الطلبات المقبولة',aslFormatCurrencyTotals(revenue)],
+    ['بانتظار مراجعة الدفع',pending.length+' · '+aslFormatCurrencyTotals(pendingValue)],
+    ['طلبات ملغاة',cancelled.length],
+    ['عملاء مختلفون',new Set(orders.map(o=>String(o.phone||o.customer_name||'')).filter(Boolean)).size]
+  ];
+  document.getElementById('reportKpis').innerHTML=kpis.map(x=>'<div class="report-kpi"><small>'+esc(x[0])+'</small><strong>'+esc(String(x[1]))+'</strong></div>').join('');
+  const products={};orders.forEach(o=>(o.items||[]).forEach(it=>{const key=[it.product_name||it.product_id,it.currency||o.currency].join('|');if(!products[key])products[key]={name:it.product_name||it.product_id,qty:0,total:0,currency:it.currency||o.currency};products[key].qty+=Number(it.quantity||0);products[key].total+=Number(it.line_total||Number(it.unit_price||0)*Number(it.quantity||0));}));
+  document.getElementById('reportProducts').innerHTML=Object.values(products).sort((a,b)=>b.qty-a.qty).map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+x.qty+'</td><td>'+money(x.total,x.currency)+'</td></tr>').join('')||'<tr><td colspan="3">لا توجد بيانات ضمن الفترة.</td></tr>';
+  const statusCounts={};orders.forEach(o=>statusCounts[o.status]=(statusCounts[o.status]||0)+1);
+  document.getElementById('reportStatuses').innerHTML=Object.entries(statusCounts).sort((a,b)=>b[1]-a[1]).map(([s,n])=>'<div class="status-row"><span>'+esc(adminOrderStatusLabel(s))+'</span><b class="rank-value">'+n+'</b></div>').join('')||'<div class="empty">لا توجد طلبات.</div>';
+  const customers={};orders.forEach(o=>{const key=String(o.phone||o.customer_name||'غير معروف');if(!customers[key])customers[key]={name:o.customer_name||'—',phone:o.phone||'',count:0,totals:{}};customers[key].count++;const cur=o.currency||'غير محددة';customers[key].totals[cur]=(customers[key].totals[cur]||0)+Number(o.total||0)});
+  document.getElementById('reportCustomers').innerHTML=Object.values(customers).filter(x=>x.count>1).sort((a,b)=>b.count-a.count).map(x=>'<tr><td>'+esc(x.name)+'<small class="order-subline">'+esc(x.phone)+'</small></td><td>'+x.count+'</td><td>'+esc(aslFormatCurrencyTotals(x.totals))+'</td></tr>').join('')||'<tr><td colspan="3">لا يوجد عملاء متكررون ضمن الفترة.</td></tr>';
+  const days={};orders.forEach(o=>{const day=String(o.created_at||'').slice(0,10);if(!days[day])days[day]={count:0,totals:{}};days[day].count++;const cur=o.currency||'غير محددة';days[day].totals[cur]=(days[day].totals[cur]||0)+Number(o.total||0)});
+  document.getElementById('reportDays').innerHTML=Object.keys(days).sort().reverse().map(day=>'<tr><td>'+esc(day)+'</td><td>'+days[day].count+'</td><td>'+esc(aslFormatCurrencyTotals(days[day].totals))+'</td></tr>').join('')||'<tr><td colspan="3">لا توجد بيانات ضمن الفترة.</td></tr>';
+  document.getElementById('reportStatus').textContent='يشمل التقرير '+orders.length+' طلبًا من '+(document.getElementById('reportFrom').value||'بداية السجل')+' إلى '+(document.getElementById('reportTo').value||'نهاية السجل')+'. قيمة الطلبات المقبولة تستبعد الطلبات المعلقة والملغاة، ولا تخصم تكلفة البضاعة أو التشغيل.';
+}
+function exportAdminReportCsv(){
+  const orders=aslReportOrders();if(!orders.length)return alert('لا توجد بيانات في الفترة المحددة.');
+  const columns=['رقم الطلب','تاريخ الطلب','حالة الطلب','اسم العميل','الهاتف','المدينة','العنوان','المنتج','معرّف المنتج','الخيار','الوزن بالجرام','سعر الوحدة','الكمية','إجمالي السطر','عملة الطلب','إجمالي الطلب'];
+  const rows=[];orders.forEach(o=>{(o.items||[]).forEach(it=>rows.push([o.order_id,o.created_at,adminOrderStatusLabel(o.status),o.customer_name,o.phone,o.city,o.address,it.product_name||'',it.product_id,it.variant_name||'',it.weight_grams,it.unit_price,it.quantity,it.line_total,o.currency,o.total]));if(!(o.items||[]).length)rows.push([o.order_id,o.created_at,adminOrderStatusLabel(o.status),o.customer_name,o.phone,o.city,o.address,'','','','','','','',o.currency,o.total]);});
+  const csv='\\uFEFF'+[columns,...rows].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='ASL-study-'+(document.getElementById('reportFrom').value||'start')+'-'+(document.getElementById('reportTo').value||'end')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function loadAdminBackupStatus(){
+  if(!imageSession())return;
+  const status=document.getElementById('backupStatus');status.textContent='جارٍ تحميل إعدادات النسخ…';
+  try{
+    const result=await imageApi({action:'imageAdminBackupStatus',sessionToken:imageSession()});
+    document.getElementById('backupMode').value=result.mode||'manual';
+    status.textContent='الوضع الحالي: '+(result.mode==='daily'?'تلقائي يوميًا مع نسخة شاملة أسبوعيًا':result.mode==='weekly'?'تلقائي أسبوعيًا':'يدوي')+' · الاحتفاظ '+result.retentionDays+' يومًا · '+result.schedule;
+    document.getElementById('backupHistory').innerHTML=(result.history||[]).map(x=>'<div class="backup-history-item"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.createdAt)+' · '+(x.fullAssetsBackup?'نسخة شاملة':'قاعدة البيانات')+'</small></div><span class="tag">'+(x.completed?'مكتملة':'غير مكتملة / قديمة')+'</span></div>').join('')||'<div class="empty">لا توجد نسخ احتياطية بعد.</div>';
+  }catch(error){status.textContent='تعذر تحميل حالة النسخ: '+error.message;}
+}
+async function saveAdminBackupMode(){
+  const button=document.getElementById('saveBackupMode'),mode=document.getElementById('backupMode').value;button.disabled=true;
+  try{await imageApi({action:'imageAdminBackupConfigure',sessionToken:imageSession(),mode});await loadAdminBackupStatus();alert('تم حفظ إعداد النسخ الاحتياطي.');}
+  catch(error){alert('تعذر حفظ الإعداد: '+error.message);}
+  finally{button.disabled=false;}
+}
+async function runAdminBackupNow(){
+  const button=document.getElementById('runBackupNow');if(!confirm('إنشاء نسخة شاملة الآن؟ ستشمل قاعدة البيانات والملفات الخاصة وأرشيف الموقع، وقد تستغرق بعض الوقت.'))return;button.disabled=true;document.getElementById('backupStatus').textContent='جارٍ إنشاء النسخة الشاملة…';
+  try{const result=await imageApi({action:'imageAdminBackupRunNow',sessionToken:imageSession()});await loadAdminBackupStatus();alert('اكتملت النسخة الاحتياطية.');}
+  catch(error){document.getElementById('backupStatus').textContent='فشلت النسخة: '+error.message;alert('تعذر إنشاء النسخة: '+error.message);}
+  finally{button.disabled=false;}
+}
+
 function renderAdminOrders() {
   const root = document.getElementById('ordersTable');
   const options = ['pending_payment_review','payment_verified','confirmed','preparing','shipped','delivered','cancelled'];
@@ -438,6 +502,11 @@ function renderAdminOrders() {
 }
 
 document.getElementById('exportOrdersCsv')?.addEventListener('click', exportAdminOrdersCsv);
+document.getElementById('runReport')?.addEventListener('click',renderAdminReports);
+document.getElementById('exportReport')?.addEventListener('click',exportAdminReportCsv);
+document.getElementById('saveBackupMode')?.addEventListener('click',saveAdminBackupMode);
+document.getElementById('runBackupNow')?.addEventListener('click',runAdminBackupNow);
+document.getElementById('refreshBackups')?.addEventListener('click',loadAdminBackupStatus);
 document.getElementById('ordersTable').addEventListener('change', async event => {
   const select = event.target.closest('[data-order-admin-status]');
   if (!select) return;
@@ -547,7 +616,7 @@ document.getElementById('imageDraftList').addEventListener('click', async event 
 
 if (imageSession()) {
   showImageManager(true);
-  Promise.all([loadAdminCatalog(), loadImageDrafts(), loadAdminOrders()])
+  Promise.all([loadAdminCatalog(), loadImageDrafts(), loadAdminOrders(), loadAdminBackupStatus()])
     .then(() => { openTab('products'); setLoginStatus(''); })
     .catch(error => {
       sessionStorage.removeItem(ASL_IMAGE_SESSION_KEY);
