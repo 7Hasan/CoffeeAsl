@@ -89,11 +89,6 @@ function aslAdminSaveProduct_(record) {
       !rowsAsObjects_('Categories').some(x => String(x.category_id) === product.category_id)) {
     throw new Error('التصنيف المحدد غير موجود.');
   }
-  if (product.origin_id &&
-      !rowsAsObjects_('Origins').some(x => String(x.origin_id) === product.origin_id)) {
-    throw new Error('بلد المنشأ المحدد غير موجود.');
-  }
-
   return {
     ok: true,
     saved: saveRecord_('Products', product)
