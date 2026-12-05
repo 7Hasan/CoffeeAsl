@@ -461,7 +461,7 @@ function exportAdminReportCsv(){
   const orders=aslReportOrders();if(!orders.length)return alert('لا توجد بيانات في الفترة المحددة.');
   const columns=['رقم الطلب','تاريخ الطلب','حالة الطلب','اسم العميل','الهاتف','المدينة','العنوان','المنتج','معرّف المنتج','الخيار','الوزن بالجرام','سعر الوحدة','الكمية','إجمالي السطر','عملة الطلب','إجمالي الطلب'];
   const rows=[];orders.forEach(o=>{(o.items||[]).forEach(it=>rows.push([o.order_id,o.created_at,adminOrderStatusLabel(o.status),o.customer_name,o.phone,o.city,o.address,it.product_name||'',it.product_id,it.variant_name||'',it.weight_grams,it.unit_price,it.quantity,it.line_total,o.currency,o.total]));if(!(o.items||[]).length)rows.push([o.order_id,o.created_at,adminOrderStatusLabel(o.status),o.customer_name,o.phone,o.city,o.address,'','','','','','','',o.currency,o.total]);});
-    const csv='\uFEFF'+[columns,...rows].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+      const csv='\uFEFF'+[columns,...rows].map(row=>row.map(v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}).join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='ASL-study-'+(document.getElementById('reportFrom').value||'start')+'-'+(document.getElementById('reportTo').value||'end')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function loadAdminBackupStatus(){
@@ -471,7 +471,7 @@ async function loadAdminBackupStatus(){
     const result=await imageApi({action:'imageAdminBackupStatus',sessionToken:imageSession()});
     document.getElementById('backupMode').value=result.mode||'manual';
     status.textContent='الوضع الحالي: '+(result.mode==='daily'?'تلقائي يوميًا مع نسخة شاملة أسبوعيًا':result.mode==='weekly'?'تلقائي أسبوعيًا':'يدوي')+' · الاحتفاظ '+result.retentionDays+' يومًا · '+result.schedule;
-    document.getElementById('backupHistory').innerHTML=(result.history||[]).map(x=>'<div class="backup-history-item"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.createdAt)+' · '+(x.fullAssetsBackup?'نسخة شاملة':'قاعدة البيانات')+'</small></div><span class="tag">'+(x.completed?'مكتملة':'غير مكتملة / قديمة')+'</span></div>').join('')||'<div class="empty">لا توجد نسخ احتياطية بعد.</div>';
+    document.getElementById('backupHistory').innerHTML=(result.history||[]).map(x=>'<div class="backup-history-item"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.createdAt)+' · '+(x.fullAssetsBackup?'نسخة شاملة':'قاعدة البيانات')+'</small></div><div><span class="tag">'+(x.completed?'مكتملة':'غير مكتملة / قديمة')+'</span> <a class="text-btn" href="https://drive.google.com/drive/folders/'+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">فتح النسخة في Drive</a></div></div>').join('')||'<div class="empty">لا توجد نسخ احتياطية بعد.</div>';
   }catch(error){status.textContent='تعذر تحميل حالة النسخ: '+error.message;}
 }
 async function saveAdminBackupMode(){
