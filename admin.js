@@ -421,7 +421,8 @@ function renderAdminOrders() {
   }).join('') || '<tr><td colspan="7" class="empty">لا توجد طلبات حاليًا.</td></tr>';
 }
 
-document.getElementById('exportOrdersCsv')?.addEventListener('click', exportAdminOrdersCsv);\ndocument.getElementById('ordersTable').addEventListener('change', async event => {
+document.getElementById('exportOrdersCsv')?.addEventListener('click', exportAdminOrdersCsv);
+document.getElementById('ordersTable').addEventListener('change', async event => {
   const select = event.target.closest('[data-order-admin-status]');
   if (!select) return;
   select.disabled = true;
