@@ -41,7 +41,7 @@
               <label>اسم المنتج<input id="adminProductName" required maxlength="120" placeholder="مثال: إثيوبيا سيداما"></label>
               <label>الرابط المختصر<input id="adminProductSlug" required maxlength="140" placeholder="ethiopia-sidama"></label>
               <label>التصنيف<select id="adminProductCategory"><option value="">بدون تصنيف</option></select></label>
-              <label>المنشأ<select id="adminProductOrigin"><option value="">غير محدد</option></select></label>
+              <label>المنشأ / بلد المحصول<input id="adminProductOrigin" type="text" maxlength="120" placeholder="مثال: إثيوبيا - سيداما"></label>
               <label>طريقة المعالجة<input id="adminProductProcess" maxlength="80" placeholder="washed / natural"></label>
               <label>السلالة<input id="adminProductVariety" maxlength="120"></label>
               <label>مستوى التحميص<select id="adminProductRoast"><option value="">غير محدد</option><option value="light">فاتح</option><option value="medium">متوسط</option><option value="dark">داكن</option></select></label>
@@ -52,7 +52,7 @@
               <label class="editor-check"><input id="adminProductFeatured" type="checkbox"> منتج مميز</label>
             </div>
             <div class="editor-subsection">
-              <div class="panel-head"><div><span class="eyebrow">WEIGHTS · PRICES · STOCK</span><h3>الأوزان والتسعير والمخزون</h3><p class="image-help">أدخل الكمية واختر وحدة الوزن. سيُحفظ الوزن داخليًا بالجرام، ويظهر للعميل بالوحدة التي اخترتها.</p></div><button class="ghost-btn" id="addVariantRow" type="button">＋ إضافة وزن</button></div>
+              <div class="panel-head"><div><span class="eyebrow">WEIGHTS · PRICES · STOCK</span><h3>الأوزان والتسعير والمخزون</h3><p class="image-help">أدخل الكمية واختر وحدة الوزن. سيُحفظ الوزن داخليًا بالجرام، ويظهر للعميل بالوحدة التي اخترتها.</p></div><button class="ghost-btn" id="addVariantRow" type="button">＋ إضافة</button></div>
               <div id="adminVariantRows" class="variant-editor-list"></div>
             </div>
             <div class="editor-subsection">
