@@ -156,6 +156,21 @@ async function loadAdminCatalog() {
   }
 }
 
+function exportAslInventoryCsv() {
+  const products = aslAdminCatalog.products || [];
+  const variants = aslAdminCatalog.variants || [];
+  if (!products.length) return alert('لا توجد منتجات لتصديرها.');
+  const columns = ['معرّف المنتج','اسم المنتج','المنشأ','معرّف الخيار','الوزن بالجرام','السعر','العملة','المخزون','الحالة'];
+  const rows = [];
+  products.forEach(p => {
+    const own = variants.filter(v => String(v.product_id) === String(p.product_id));
+    if (!own.length) rows.push([p.product_id,p.name,p.origin_id,'','','','','',p.status]);
+    own.forEach(v => rows.push([p.product_id,p.name,p.origin_id,v.variant_id,v.weight_grams,v.price,v.currency,v.stock_quantity,v.status]));
+  });
+  const csv = '\uFEFF' + [columns,...rows].map(row => row.map(value => '"' + String(value ?? '').replace(/"/g,'""') + '"').join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const a = document.createElement('a'); a.href=url; a.download='ASL-inventory-' + new Date().toISOString().slice(0,10) + '.csv'; a.click(); URL.revokeObjectURL(url);
+}
 function renderAdminCatalog() {
   const categorySelect = document.getElementById('adminProductCategory');
   const currentCategory = categorySelect.value;
@@ -345,6 +360,7 @@ document.getElementById('adminVariantRows').addEventListener('click', event => {
 document.getElementById('addVariantRow').addEventListener('click', () => addAdminVariantRow());
 document.getElementById('newProductBtn').addEventListener('click', resetAdminProductForm);
 document.getElementById('refreshAdminCatalog').addEventListener('click', loadAdminCatalog);
+document.getElementById('exportInventoryCsv')?.addEventListener('click', exportAslInventoryCsv);
 
 document.getElementById('adminProductsTable').addEventListener('click', async event => {
   const edit = event.target.closest('[data-edit-admin-product]');
