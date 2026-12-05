@@ -1,36 +1,46 @@
 # ASL Coffee — backups and recovery
 
-## Automatic schedule
-1. Add `ASL_Backup_Addon.gs` to the existing Apps Script project.
-2. Run `setupAslDailyBackup()` once from the Apps Script editor and approve the requested Google Drive / Sheets / external-request permissions.
-3. A time trigger runs daily around 03:00 in the Apps Script project's timezone.
-4. Every run creates a private Google Sheets snapshot. Every Sunday it also archives the GitHub branch, private payment receipts, and private image drafts.
-5. Backups older than 45 days are moved to Drive trash after a successful backup.
+## Configure backups from the admin panel
+1. Add the latest `backend/ASL_Backup_Addon.gs` as a new file in the existing Apps Script project.
+2. Replace the existing `ASL_ProductAdmin_Addon.gs` with the latest file from this branch so the authenticated admin API exposes backup controls.
+3. Save and deploy the existing Apps Script deployment using **Manage deployments → Edit → New version → Deploy**.
+4. Open the admin panel and sign in. Open **النسخ الاحتياطي**.
+5. Choose one of:
+   - **Daily automatic:** database snapshot every day; full backup every Sunday.
+   - **Weekly automatic:** full backup every Sunday.
+   - **Manual only:** no scheduled trigger; use **إنشاء نسخة الآن** when you choose.
+6. Press **حفظ الإعداد**. The first time, Google may request authorization for Drive, Sheets, triggers and external requests.
 
-The backup root is `ASL_AUTOMATED_BACKUPS`. Keep it private. A failed run writes `BACKUP-INCOMPLETE.txt` and does not prune old backups.
+Scheduled runs are around 03:00 in the Apps Script project timezone. Default retention is 45 days. The private backup root is `ASL_AUTOMATED_BACKUPS`.
+
+## What's in each backup
+- Daily snapshot: full copy of the Google Sheets database.
+- Full weekly or manual snapshot: database, private payment receipts, private image drafts, and ZIP archive of the GitHub branch `feat/store-foundation`.
+- The manifest records whether the backup completed. Failed runs leave `BACKUP-INCOMPLETE.txt` and do not prune old backups.
 
 ## Restore the database
 1. Open the chosen dated backup folder in Google Drive.
-2. Open the file named `ASL_DATABASE_...` and copy its spreadsheet ID from the URL.
+2. Open `ASL_DATABASE_...` and copy its spreadsheet ID from the URL.
 3. In Apps Script, run:
    `restoreAslDatabaseBackup('BACKUP_SPREADSHEET_ID', 'RESTORE_ASL_DATABASE')`
-4. This replaces every tab in the live spreadsheet with the backup tabs. It does not change the live spreadsheet ID used by the store.
+4. This replaces all tabs in the live spreadsheet with the backup tabs, keeping the live spreadsheet ID unchanged.
 
-## Restore payment receipts
-1. Open the dated backup folder ID (the parent folder containing `Private payment receipts`).
-2. In Apps Script, run:
+## Restore private payment receipts
+1. Copy the ID of the dated backup folder containing `Private payment receipts`.
+2. Run:
    `restoreAslPrivateReceiptsFromBackup('BACKUP_FOLDER_ID', 'RESTORE_ASL_RECEIPTS')`
-3. The function copies missing private receipt files back and reconnects their IDs in the Orders sheet.
+3. The function restores missing private files and reconnects their IDs in the Orders sheet.
 
 ## Restore private image drafts
-1. Open the dated backup folder ID (the parent folder containing `Private image drafts`).
-2. In Apps Script, run:
+1. Copy the ID of the dated backup folder containing `Private image drafts`.
+2. Run:
    `restoreAslPrivateImageDraftsFromBackup('BACKUP_FOLDER_ID', 'RESTORE_ASL_IMAGE_DRAFTS')`
 
 ## Restore the website
-GitHub keeps the branch history and the weekly backup contains a ZIP of the branch and published product images. For normal code mistakes, use GitHub's commit history to revert the bad commit on `feat/store-foundation`. For a full archive restore, download and extract the ZIP, then restore the files to the same branch. Never push recovery changes to `main`.
+For normal code mistakes, revert the relevant commit on `feat/store-foundation` using GitHub history. The weekly ZIP archive is a second recovery copy. Never push recovery changes to `main`.
 
-## Important limits
-- This does not export the Apps Script editor project source itself. Keep a separate source copy of the existing `Code.gs` and add-on files in a private repository/folder; do not put secrets or Script Properties in source control.
-- Weekly full backups duplicate private receipts and image drafts, so monitor Google Drive storage.
-- A backup is only trustworthy after a restore test. Test using a duplicate spreadsheet before relying on a production restore.
+## Important limits and safety
+- The Apps Script editor source itself (especially the original `Code.gs`) is not included in the GitHub ZIP. Keep a separate private copy of Apps Script source. Never put passwords, tokens, or Script Properties in Git.
+- Full backups copy customer payment receipts and private drafts. Keep the Drive backup folder private and monitor storage.
+- A full restore replaces the live database tabs. Test recovery first on a duplicate spreadsheet, not the production spreadsheet.
+- A backup is not verified until a restore test has succeeded.
