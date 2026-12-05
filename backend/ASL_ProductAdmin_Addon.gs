@@ -36,6 +36,15 @@ function aslHandleProductAdminAction_(body) {
     case 'imageAdminGetReceipt':
       return aslAdminGetPaymentReceipt_(body.orderId);
 
+    case 'imageAdminBackupStatus':
+      return aslAdminBackupGetStatus_();
+
+    case 'imageAdminBackupConfigure':
+      return aslAdminBackupConfigure_(body.mode);
+
+    case 'imageAdminBackupRunNow':
+      return aslAdminBackupRunNow_();
+
     default:
       throw new Error('Unsupported product administration action: ' + action);
   }
