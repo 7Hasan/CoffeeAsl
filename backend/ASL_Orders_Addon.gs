@@ -66,17 +66,16 @@ function aslSubmitPublicOrder_(body) {
 
   const receipt = body.receipt || {};
   const mimeType = String(receipt.mimeType || '').toLowerCase();
-  if (['image/webp', 'image/jpeg', 'image/png'].indexOf(mimeType) === -1) {
-    throw new Error('أرفق صورة سند دفع بصيغة JPG أو PNG أو WebP.');
+  const isPdf = mimeType === 'application/pdf';
+  if (!isPdf && ['image/webp', 'image/jpeg', 'image/png'].indexOf(mimeType) === -1) {
+    throw new Error('أرفق سند دفع بصيغة PDF أو JPG أو PNG أو WebP.');
   }
   const base64 = String(receipt.base64 || '');
-  if (!base64 || base64.length > 2450000) {
-    throw new Error('صورة السند غير موجودة أو أكبر من الحجم المسموح.');
-  }
+  if (!base64 || base64.length > 7000000) throw new Error('ملف السند غير موجود أو أكبر من الحجم المسموح.');
   const receiptBytes = Utilities.base64Decode(base64);
-  if (!receiptBytes.length || receiptBytes.length > 1800000) {
-    throw new Error('حجم صورة السند بعد الضغط يجب ألا يتجاوز 1.8MB.');
-  }
+  const maxBytes = isPdf ? 5 * 1024 * 1024 : 1800000;
+  if (!receiptBytes.length || receiptBytes.length > maxBytes) throw new Error(isPdf ? 'حجم ملف PDF يجب ألا يتجاوز 5MB.' : 'حجم الصورة بعد الضغط يجب ألا يتجاوز 1.8MB.');
+  if (isPdf && Utilities.newBlob(receiptBytes).getDataAsString().slice(0, 5) !== '%PDF-') throw new Error('محتوى ملف PDF غير صالح. أعد اختيار الملف.');
 
   const normalizedItems = aslOrderNormalizeItems_(itemsInput);
   const lock = LockService.getScriptLock();
@@ -159,7 +158,7 @@ function aslSubmitPublicOrder_(body) {
     const safeName = String(receipt.fileName || 'payment-receipt')
       .replace(/[^a-zA-Z0-9._-]+/g, '-')
       .slice(0, 70) || 'payment-receipt';
-    const extension = mimeType === 'image/webp' ? 'webp' : (mimeType === 'image/png' ? 'png' : 'jpg');
+    const extension = mimeType === 'application/pdf' ? 'pdf' : (mimeType === 'image/webp' ? 'webp' : (mimeType === 'image/png' ? 'png' : 'jpg'));
     receiptFile = folder.createFile(Utilities.newBlob(receiptBytes, mimeType, orderId + '-' + safeName.replace(/\.[^.]+$/, '') + '.' + extension));
     receiptFile.setDescription('ASL_PRIVATE_PAYMENT_RECEIPT:' + orderId);
 
@@ -276,11 +275,10 @@ function aslAdminGetPaymentReceipt_(orderId) {
     throw new Error('تعذر التحقق من ملف السند المرتبط بالطلب.');
   }
   const mimeType = file.getMimeType();
-  if (['image/webp', 'image/jpeg', 'image/png'].indexOf(mimeType) === -1) {
-    throw new Error('صيغة ملف السند غير مدعومة.');
-  }
+  if (['application/pdf', 'image/webp', 'image/jpeg', 'image/png'].indexOf(mimeType) === -1) throw new Error('صيغة ملف السند غير مدعومة.');
   const bytes = file.getBlob().getBytes();
-  if (bytes.length > 1800000) throw new Error('ملف السند أكبر من الحد المسموح للعرض.');
+  const maxBytes = mimeType === 'application/pdf' ? 5 * 1024 * 1024 : 1800000;
+  if (bytes.length > maxBytes) throw new Error('ملف السند أكبر من الحد المسموح للعرض.');
   return { ok: true, mimeType: mimeType, base64: Utilities.base64Encode(bytes) };
 }
 
