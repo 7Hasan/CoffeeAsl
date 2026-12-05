@@ -161,17 +161,25 @@ async function loadAdminCatalog() {
 function exportAslInventoryCsv() {
   const products = aslAdminCatalog.products || [];
   const variants = aslAdminCatalog.variants || [];
+  const origins = aslAdminCatalog.origins || [];
+  const categories = aslAdminCatalog.categories || [];
   if (!products.length) return alert('لا توجد منتجات لتصديرها.');
-  const columns = ['معرّف المنتج','اسم المنتج','المنشأ','معرّف الخيار','الوزن بالجرام','السعر','العملة','المخزون','الحالة'];
+  const columns = ['معرّف المنتج','اسم المنتج','المنشأ','التصنيف','معرّف الخيار','اسم الخيار','الوزن بالجرام','السعر','العملة','المخزون','حالة المنتج','حالة الخيار'];
   const rows = [];
   products.forEach(p => {
     const own = variants.filter(v => String(v.product_id) === String(p.product_id));
-    if (!own.length) rows.push([p.product_id,p.name,p.origin_id,'','','','','',p.status]);
-    own.forEach(v => rows.push([p.product_id,p.name,p.origin_id,v.variant_id,v.weight_grams,v.price,v.currency,v.stock_quantity,v.status]));
+    const origin = (origins.find(x => String(x.origin_id) === String(p.origin_id)) || {}).name || p.origin_id || '';
+    const category = (categories.find(x => String(x.category_id) === String(p.category_id)) || {}).name || p.category_id || '';
+    if (!own.length) rows.push([p.product_id,p.name,origin,category,'','','','','','',p.status,'']);
+    own.forEach(v => rows.push([p.product_id,p.name,origin,category,v.variant_id,v.variant_name,v.weight_grams,v.price,v.currency,v.stock_quantity,p.status,v.status]));
   });
-  const csv = '\uFEFF' + [columns,...rows].map(row => row.map(value => '"' + String(value ?? '').replace(/"/g,'""') + '"').join(',')).join('\r\n');
+  const csv = '\uFEFF' + [columns,...rows].map(row => row.map(value => {
+    let cell = String(value ?? '');
+    if (/^[=+\-@]/.test(cell)) cell = "'" + cell;
+    return '"' + cell.replace(/"/g,'""') + '"';
+  }).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  const a = document.createElement('a'); a.href=url; a.download='ASL-inventory-' + new Date().toISOString().slice(0,10) + '.csv'; a.click(); URL.revokeObjectURL(url);
+  const a = document.createElement('a'); a.href=url; a.download='ASL-inventory-' + new Date().toISOString().slice(0,10) + '.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function renderAdminCatalog() {
   const categorySelect = document.getElementById('adminProductCategory');
