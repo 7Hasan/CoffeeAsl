@@ -24,6 +24,18 @@ function aslHandleProductAdminAction_(body) {
     case 'imageAdminSetProductStatus':
       return aslAdminSetProductStatus_(body.productId, body.status);
 
+    case 'imageAdminSetPrimaryImage':
+      return aslAdminSetPrimaryImage_(body.imageId);
+
+    case 'imageAdminOrders':
+      return aslAdminGetOrders_();
+
+    case 'imageAdminSetOrderStatus':
+      return aslAdminSetOrderStatus_(body.orderId, body.status);
+
+    case 'imageAdminGetReceipt':
+      return aslAdminGetPaymentReceipt_(body.orderId);
+
     default:
       throw new Error('Unsupported product administration action: ' + action);
   }
@@ -165,4 +177,33 @@ function aslAdminNumber_(value, label, min, max, integerOnly) {
     throw new Error(label + ' غير صالح.');
   }
   return number;
+}
+
+
+/**
+ * Set exactly one active ProductImages record as the primary image for its product.
+ */
+function aslAdminSetPrimaryImage_(imageId) {
+  const id = String(imageId || '').trim();
+  if (!id) throw new Error('معرّف الصورة مطلوب.');
+  const sheet = SpreadsheetApp.openById(ASL_IMAGE_SPREADSHEET_ID).getSheetByName('ProductImages');
+  if (!sheet) throw new Error('جدول ProductImages غير موجود.');
+  const values = sheet.getDataRange().getValues();
+  if (!values.length) throw new Error('جدول الصور فارغ.');
+  const headers = values[0].map(x => String(x).trim());
+  const imageCol = headers.indexOf('image_id');
+  const productCol = headers.indexOf('product_id');
+  const primaryCol = headers.indexOf('is_primary');
+  if (imageCol < 0 || productCol < 0 || primaryCol < 0) {
+    throw new Error('أعمدة ProductImages المطلوبة غير مكتملة.');
+  }
+  const target = values.slice(1).find(row => String(row[imageCol]) === id);
+  if (!target) throw new Error('الصورة غير موجودة.');
+  const productId = String(target[productCol]);
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][productCol]) === productId) {
+      sheet.getRange(i + 1, primaryCol + 1).setValue(String(values[i][imageCol]) === id);
+    }
+  }
+  return { ok: true, imageId: id, productId: productId };
 }
