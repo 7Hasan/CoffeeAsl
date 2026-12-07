@@ -83,9 +83,14 @@ async function run(){
    const reg=await Promise.race([navigator.serviceWorker.register(probe.path,{scope:probe.scope}),timeout(12000,'مهلة '+probe.name)]);
    const worker=reg.installing||reg.waiting||reg.active;
    if(worker&&worker.state!=='activated')await Promise.race([new Promise(resolve=>{worker.addEventListener('statechange',()=>{if(['activated','redundant'].includes(worker.state))resolve()})}),timeout(10000,'مهلة تفعيل '+probe.name)]);
-   const state=(reg.active||reg.waiting||reg.installing)?.state||'unknown';
-   setCheck(probe.name,{registered:true,state,scope:reg.scope},state==='activated'?'ok':'wait');
-   log('PROBE SUCCESS',{name:probe.name,state,scope:reg.scope});
+   const active=reg.active||reg.waiting||reg.installing;
+   const state=active?.state||'unknown';
+   let details={registered:true,state,scope:reg.scope};
+   if(probe.name.includes('OneSignal')&&active){
+    details.importCheck=await Promise.race([new Promise((resolve,reject)=>{const channel=new MessageChannel();channel.port1.onmessage=e=>resolve(e.data);active.postMessage('asl-import-check',[channel.port2]);}),timeout(7000,'مهلة قراءة نتيجة استيراد OneSignal')]).catch(e=>({checkError:errorText(e)}));
+   }
+   setCheck(probe.name,details,state==='activated'&&(!details.importCheck||details.importCheck.loaded)?'ok':'wait');
+   log('PROBE SUCCESS',Object.assign({name:probe.name},details));
    await reg.unregister();
   }catch(e){setCheck(probe.name,errorText(e),'fail');log('PROBE FAILURE',{name:probe.name,error:errorText(e)})}
  }
