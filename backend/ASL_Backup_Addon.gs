@@ -59,6 +59,16 @@ function aslBackupUnitLabel_(unit) {
   return ({ minute: 'دقيقة', hour: 'ساعة', day: 'يوم', week: 'أسبوع' })[unit] || unit;
 }
 
+/**
+ * Run this function ONCE from the Apps Script editor as the project owner.
+ * It requests the ScriptApp authorization needed to create, inspect and delete
+ * time-driven backup triggers. It does not create a scheduled trigger.
+ */
+function authorizeAslBackupScheduler() {
+  ScriptApp.getProjectTriggers();
+  return 'تم التحقق من صلاحية جدولة النسخ الاحتياطي. ارجع إلى لوحة أصل واحفظ الجدولة.';
+}
+
 function aslAdminBackupConfigure_(config) {
   if (typeof config === 'string') {
     const legacy = String(config).toLowerCase();
