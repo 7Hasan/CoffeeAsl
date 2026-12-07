@@ -13,6 +13,19 @@
 <link rel="apple-touch-icon" href="./ASL_logo.png">
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="stylesheet" href="./style.css">
+
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "d50d0053-5ad8-49e8-a68e-3ca50331a06e",
+      safari_web_id: "web.onesignal.auto.41b6a3ea-cfe2-480b-805a-97ab17a018f3",
+      serviceWorkerPath: "/CoffeeAsl/sw.js",
+      serviceWorkerParam: { scope: "/CoffeeAsl/" }
+    });
+  });
+</script>
 <title>أصل | ASL Coffee</title>
 </head>
 <body>
