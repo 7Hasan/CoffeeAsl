@@ -32,7 +32,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const logEl=$('log'),checksEl=$('checks');
-let lines=[],report={},running=false;
+let lines=[],report={},running=false,finished=false,watchdog=null;
 function log(label,detail){const line='['+new Date().toISOString()+'] '+label+(detail!==undefined?' — '+(typeof detail==='string'?detail:JSON.stringify(detail)):'' );lines.push(line);logEl.textContent=lines.join('\n');logEl.scrollTop=logEl.scrollHeight}
 function setCheck(name,value,state){report[name]=value;const el=document.createElement('div');el.className='item';const b=document.createElement('b');b.textContent=name;const v=document.createElement('span');v.className='value state '+(state||'');v.textContent=typeof value==='string'?value:JSON.stringify(value);el.append(b,v);const old=[...checksEl.children].find(x=>x.firstChild&&x.firstChild.textContent===name);if(old)old.replaceWith(el);else checksEl.append(el)}
 function errorText(e){return e?.stack||e?.message||String(e)}
@@ -43,7 +43,8 @@ console.error=(...args)=>{log('CONSOLE.ERROR',args.map(x=>typeof x==='string'?x:
 console.warn=(...args)=>{log('CONSOLE.WARN',args.map(x=>typeof x==='string'?x:(x?.message||String(x))).join(' '));originalWarn(...args)};
 function timeout(ms,label){return new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' ('+ms+'ms)')),ms))}
 async function run(){
- if(running)return;running=true;$('run').disabled=true;$('run').textContent='جارٍ الفحص…';lines=[];report={};checksEl.innerHTML='';logEl.textContent='';log('START','ASL OneSignal diagnostics');
+ if(running)return;running=true;finished=false;$('run').disabled=true;$('run').textContent='جارٍ الفحص…';lines=[];report={};checksEl.innerHTML='';logEl.textContent='';log('START','ASL OneSignal diagnostics');
+ watchdog=setTimeout(()=>{if(!finished){log('WATCHDOG','تجاوز الفحص الحد الزمني؛ تم إيقاف الانتظار وإتاحة التقرير.');setCheck('النتيجة','توقف الفحص عند مهلة الأمان؛ راجع آخر حدث في السجل','fail');finish()}},50000);
  const support={
   url:location.href,origin:location.origin,secureContext:isSecureContext,online:navigator.onLine,
   userAgent:navigator.userAgent,language:navigator.language,platform:navigator.platform,
@@ -59,7 +60,7 @@ async function run(){
   if(navigator.permissions?.query){const p=await navigator.permissions.query({name:'notifications'});setCheck('إذن الإشعارات (Permissions API)',p.state,p.state==='denied'?'fail':'ok');log('NOTIFICATION PERMISSION',p.state)}
  }catch(e){log('PERMISSION QUERY NOTE',errorText(e))}
  try{
-  const regs=await navigator.serviceWorker.getRegistrations();
+  const regs=await Promise.race([navigator.serviceWorker.getRegistrations(),timeout(8000,'مهلة قراءة تسجيلات Service Worker')]);
   const sw=regs.map(r=>({scope:r.scope,active:r.active?.scriptURL||null,waiting:r.waiting?.scriptURL||null,installing:r.installing?.scriptURL||null}));
   setCheck('تسجيلات Service Worker',sw.length?sw:'لا توجد تسجيلات',sw.length?'ok':'fail');log('SERVICE WORKER REGISTRATIONS',sw);
   setCheck('المتحكم الحالي',navigator.serviceWorker.controller?.scriptURL||'لا يوجد متحكم',navigator.serviceWorker.controller?'ok':'wait');
@@ -67,7 +68,7 @@ async function run(){
   setCheck('عامل أصل /CoffeeAsl/',ours?{scope:ours.scope,active:ours.active?.scriptURL||null}:'غير مسجل',ours?.active?'ok':'fail');
  }catch(e){setCheck('فحص Service Worker',errorText(e),'fail');log('SERVICE WORKER ERROR',errorText(e))}
  for(const [name,url] of [['ملف العامل','/CoffeeAsl/sw.js'],['صفحة SDK OneSignal','https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js']]){
-  try{const response=await fetch(url,{method:'GET',cache:'no-store',mode:'cors'});setCheck(name,{status:response.status,ok:response.ok,type:response.type},response.ok?'ok':'fail');log('FETCH '+name,{status:response.status,ok:response.ok})}
+  try{const response=await Promise.race([fetch(url,{method:'GET',cache:'no-store',mode:'cors'}),timeout(8000,'مهلة طلب '+name)]);setCheck(name,{status:response.status,ok:response.ok,type:response.type},response.ok?'ok':'fail');log('FETCH '+name,{status:response.status,ok:response.ok})}
   catch(e){setCheck(name,'تعذر fetch: '+(e.message||e),'fail');log('FETCH ERROR '+name,errorText(e))}
  }
  if(!support.secureContext){log('STOP','الصفحة ليست ضمن سياق HTTPS آمن.');finish();return}
