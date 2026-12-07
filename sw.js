@@ -1,4 +1,4 @@
-const CACHE_NAME = "asl-coffee-shell-v6";
+const CACHE_NAME = "asl-coffee-shell-v7";
 const APP_ASSETS = [
   "./",
   "./index.html",
