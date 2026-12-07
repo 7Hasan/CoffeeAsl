@@ -545,14 +545,14 @@ function renderAdminOrders() {
   }).join('') || '<tr><td colspan="7" class="empty">' + (aslAdminOrders.length ? 'لا توجد طلبات تطابق البحث أو التصفية.' : 'لا توجد طلبات حاليًا.') + '</td></tr>';
 }
 function aslWhatsAppNumber(value) {
-  let digits = String(value || '').replace(/\\D/g, '');
+  let digits = String(value || '').replace(/\D/g, '');
   if (digits.startsWith('00')) digits = digits.slice(2);
   if (digits.startsWith('0')) digits = '967' + digits.slice(1);
   else if (digits.startsWith('7') && digits.length === 9) digits = '967' + digits;
   return digits.length >= 10 && digits.length <= 15 ? digits : '';
 }
 function aslOrderWhatsAppMessage(order) {
-  const firstName = String(order.customer_name || '').trim().split(/\\s+/)[0] || 'عميلنا';
+  const firstName = String(order.customer_name || '').trim().split(/\s+/)[0] || 'عميلنا';
   const statusMessages = {
     pending_payment_review: 'استلمنا طلبك وسند الدفع، وطلبك الآن بانتظار مراجعة التحويل.',
     payment_verified: 'تم التحقق من عملية الدفع بنجاح، شكرًا لثقتك بنا.',
@@ -563,7 +563,16 @@ function aslOrderWhatsAppMessage(order) {
     cancelled: 'تم تحديث حالة طلبك إلى ملغي. إذا كان لديك أي استفسار، يسعدنا تواصلك معنا.'
   };
   const body = statusMessages[order.status] || 'تم تحديث حالة طلبك إلى: ' + adminOrderStatusLabel(order.status) + '.';
-  return 'مرحبًا ' + firstName + '،\\n' + body + '\\n\\nرقم الطلب: ' + order.order_id + '\\nإجمالي الطلب: ' + money(order.total,order.currency) + '\\n\\nأصل | ASL Coffee';
+  return [
+    'مرحبًا ' + firstName + '،',
+    '',
+    body,
+    '',
+    'رقم الطلب: ' + order.order_id,
+    'إجمالي الطلب: ' + money(order.total, order.currency),
+    '',
+    'أصل | ASL Coffee'
+  ].join('\n');
 }
 
 function showAdminOrderDetails(orderId) {
