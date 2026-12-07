@@ -107,9 +107,20 @@ loadPublicCatalog();
     enable.disabled = true;
     enable.textContent = 'جارٍ طلب الإذن وتسجيل الجهاز…';
     try {
-      const OneSignal = window.ASLOneSignal;
+      let OneSignal = window.ASLOneSignal;
+      if (!OneSignal && window.ASLOneSignalReady) {
+        try {
+          OneSignal = await Promise.race([
+            window.ASLOneSignalReady,
+            new Promise((_, reject) => setTimeout(() => reject(new Error('استغرق تحميل OneSignal وقتًا أطول من المتوقع. افتح الموقع في Chrome أو Safari مباشرة ثم أعد المحاولة.')), 20000))
+          ]);
+        } catch (initError) {
+          const detail = window.ASLOneSignalInitError?.message || initError?.message || 'سبب غير معروف';
+          throw new Error('تعذرت تهيئة OneSignal على هذا المتصفح: ' + detail);
+        }
+      }
       if (!OneSignal || !OneSignal.User || !OneSignal.User.PushSubscription) {
-        throw new Error('لم تكتمل تهيئة OneSignal بعد. حدّث الصفحة وحاول مجددًا.');
+        throw new Error('لم تتوفر واجهة الاشتراك بعد تهيئة OneSignal. أغلق الصفحة وافتحها مجددًا في Chrome أو Safari.');
       }
       await OneSignal.User.PushSubscription.optIn();
       let subscriptionId = OneSignal.User.PushSubscription.id;
