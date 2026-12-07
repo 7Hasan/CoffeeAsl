@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f2dfc0">
+<title>تشخيص إشعارات أصل | ASL</title>
+<style>
+:root{color-scheme:light;--ink:#2b2119;--muted:#786b5d;--line:#e8ddce;--paper:#fffdf9;--accent:#795638;--bad:#a83232;--good:#24734d;--warn:#94651e}
+*{box-sizing:border-box}body{margin:0;background:#f5efe6;color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}.wrap{width:min(900px,calc(100% - 28px));margin:28px auto}.head,.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:0 8px 30px #3b29100b}.brand{color:var(--accent);font-size:13px;letter-spacing:2px;font-weight:bold}.head h1{margin:8px 0;font-size:25px}.head p,.muted{color:var(--muted);margin:0}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}button{border:0;border-radius:11px;padding:12px 18px;font-weight:bold;font-size:15px;cursor:pointer}.primary{background:#34271d;color:white}.secondary{background:#eee5d9;color:#34271d}button:disabled{opacity:.55;cursor:wait}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.item{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}.item b{display:block;font-size:13px}.value{font-size:13px;color:var(--muted);overflow-wrap:anywhere}.state{font-weight:bold}.ok{color:var(--good)}.fail{color:var(--bad)}.wait{color:var(--warn)}h2{font-size:18px;margin:0 0 12px}.log{background:#201c19;color:#f7eee3;border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:100px;max-height:430px;overflow:auto;direction:ltr;text-align:left;font:12px/1.6 Consolas,monospace}.hint{font-size:13px;color:var(--muted);margin-top:10px}.footer{font-size:12px;color:var(--muted);text-align:center;margin:20px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="head">
+<div class="brand">ASL COFFEE · TECH CHECK</div>
+<h1>فحص إشعارات أصل</h1>
+<p>صفحة تشخيص مستقلة تفحص المتصفح وملف OneSignal وتهيئة Service Worker، وتجمع الأخطاء في تقرير واحد. الفحص لا يطلب إذن الإشعارات ولا يسجّل الجهاز.</p>
+<div class="actions">
+<button class="primary" id="run">ابدأ الفحص الكامل</button>
+<button class="secondary" id="copy" disabled>نسخ التقرير</button>
+<button class="secondary" id="clear">مسح النتائج</button>
+</div>
+<p class="hint">نفّذ الفحص من Chrome على الجوال نفسه الذي ظهرت فيه المشكلة، واترك الصفحة مفتوحة حتى ينتهي.</p>
+</section>
+<section class="panel"><h2>حالة الفحص</h2><div class="grid" id="checks"><div class="item"><b>الحالة</b><span class="value wait">بانتظار بدء الفحص</span></div></div></section>
+<section class="panel"><h2>سجل الأحداث والأخطاء</h2><pre class="log" id="log">لم يبدأ الفحص بعد.</pre><p class="hint">إذا ظهر خطأ، انسخ التقرير كاملًا وأرسله هنا. لا يحتوي التقرير على مفاتيح سرية أو بيانات حساب.</p></section>
+</main>
+<div class="footer">ASL Coffee · Diagnostic utility</div>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const logEl=$('log'),checksEl=$('checks');
+let lines=[],report={},running=false;
+function log(label,detail){const line='['+new Date().toISOString()+'] '+label+(detail!==undefined?' — '+(typeof detail==='string'?detail:JSON.stringify(detail)):'' );lines.push(line);logEl.textContent=lines.join('\n');logEl.scrollTop=logEl.scrollHeight}
+function setCheck(name,value,state){report[name]=value;const el=document.createElement('div');el.className='item';const b=document.createElement('b');b.textContent=name;const v=document.createElement('span');v.className='value state '+(state||'');v.textContent=typeof value==='string'?value:JSON.stringify(value);el.append(b,v);const old=[...checksEl.children].find(x=>x.firstChild&&x.firstChild.textContent===name);if(old)old.replaceWith(el);else checksEl.append(el)}
+function errorText(e){return e?.stack||e?.message||String(e)}
+window.addEventListener('error',e=>log('WINDOW ERROR',{message:e.message,source:e.filename,line:e.lineno,column:e.colno,error:errorText(e.error)}));
+window.addEventListener('unhandledrejection',e=>log('UNHANDLED REJECTION',errorText(e.reason)));
+const originalError=console.error.bind(console),originalWarn=console.warn.bind(console);
+console.error=(...args)=>{log('CONSOLE.ERROR',args.map(x=>typeof x==='string'?x:(x?.stack||x?.message||String(x))).join(' '));originalError(...args)};
+console.warn=(...args)=>{log('CONSOLE.WARN',args.map(x=>typeof x==='string'?x:(x?.message||String(x))).join(' '));originalWarn(...args)};
+function timeout(ms,label){return new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' ('+ms+'ms)')),ms))}
+async function run(){
+ if(running)return;running=true;$('run').disabled=true;$('run').textContent='جارٍ الفحص…';lines=[];report={};checksEl.innerHTML='';logEl.textContent='';log('START','ASL OneSignal diagnostics');
+ const support={
+  url:location.href,origin:location.origin,secureContext:isSecureContext,online:navigator.onLine,
+  userAgent:navigator.userAgent,language:navigator.language,platform:navigator.platform,
+  notification:('Notification'in window),notificationPermission:('Notification'in window)?Notification.permission:'unsupported',
+  serviceWorker:('serviceWorker'in navigator),pushManager:('PushManager'in window),
+  pushSubscriptionOptions:typeof window.PushSubscriptionOptions!=='undefined',
+  permissionsApi:!!navigator.permissions,standalone:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
+  cookiesEnabled:navigator.cookieEnabled,connection:navigator.connection?{effectiveType:navigator.connection.effectiveType,rtt:navigator.connection.rtt,saveData:navigator.connection.saveData}:null
+ };
+ log('BROWSER SUPPORT',support);
+ Object.entries(support).forEach(([k,v])=>setCheck(k,v,(k==='secureContext'&&v)||(k==='online'&&v)?'ok':''));
+ try{
+  if(navigator.permissions?.query){const p=await navigator.permissions.query({name:'notifications'});setCheck('إذن الإشعارات (Permissions API)',p.state,p.state==='denied'?'fail':'ok');log('NOTIFICATION PERMISSION',p.state)}
+ }catch(e){log('PERMISSION QUERY NOTE',errorText(e))}
+ try{
+  const regs=await navigator.serviceWorker.getRegistrations();
+  const sw=regs.map(r=>({scope:r.scope,active:r.active?.scriptURL||null,waiting:r.waiting?.scriptURL||null,installing:r.installing?.scriptURL||null}));
+  setCheck('تسجيلات Service Worker',sw.length?sw:'لا توجد تسجيلات',sw.length?'ok':'fail');log('SERVICE WORKER REGISTRATIONS',sw);
+  setCheck('المتحكم الحالي',navigator.serviceWorker.controller?.scriptURL||'لا يوجد متحكم',navigator.serviceWorker.controller?'ok':'wait');
+  const ours=regs.find(r=>r.scope===new URL('/CoffeeAsl/',location.origin).href);
+  setCheck('عامل أصل /CoffeeAsl/',ours?{scope:ours.scope,active:ours.active?.scriptURL||null}:'غير مسجل',ours?.active?'ok':'fail');
+ }catch(e){setCheck('فحص Service Worker',errorText(e),'fail');log('SERVICE WORKER ERROR',errorText(e))}
+ for(const [name,url] of [['ملف العامل','/CoffeeAsl/sw.js'],['صفحة SDK OneSignal','https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js']]){
+  try{const response=await fetch(url,{method:'GET',cache:'no-store',mode:'cors'});setCheck(name,{status:response.status,ok:response.ok,type:response.type},response.ok?'ok':'fail');log('FETCH '+name,{status:response.status,ok:response.ok})}
+  catch(e){setCheck(name,'تعذر fetch: '+(e.message||e),'fail');log('FETCH ERROR '+name,errorText(e))}
+ }
+ if(!support.secureContext){log('STOP','الصفحة ليست ضمن سياق HTTPS آمن.');finish();return}
+ if(!support.serviceWorker||!support.pushManager||!support.notification){log('STOP','واجهة مطلوبة غير متاحة في هذا المتصفح.');finish();return}
+ // Load the SDK independently on this page and capture its deferred initialization result.
+ window.ASLOneSignalDiag={loaded:false,callbackStarted:false,instance:null,error:null};
+ window.OneSignalDeferred=window.OneSignalDeferred||[];
+ window.OneSignalDeferred.push(async function(OneSignal){
+  window.ASLOneSignalDiag.callbackStarted=true;log('ONESIGNAL DEFERRED CALLBACK','started');
+  try{
+   if(OneSignal.Debug?.setLogLevel)OneSignal.Debug.setLogLevel('debug');
+   log('ONESIGNAL INIT','calling init');
+   await OneSignal.init({appId:'d50d0053-5ad8-49e8-a68e-3ca50331a06e',safari_web_id:'web.onesignal.auto.41b6a3ea-cfe2-480b-805a-97ab17a018f3',serviceWorkerPath:'/CoffeeAsl/sw.js',serviceWorkerParam:{scope:'/CoffeeAsl/'}});
+   window.ASLOneSignalDiag.instance=OneSignal;log('ONESIGNAL INIT','SUCCESS');
+  }catch(e){window.ASLOneSignalDiag.error=e;log('ONESIGNAL INIT ERROR',errorText(e));throw e}
+ });
+ try{
+  await new Promise((resolve,reject)=>{
+   const s=document.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.async=true;
+   s.onload=()=>{window.ASLOneSignalDiag.loaded=true;log('SDK SCRIPT','loaded')};
+   s.onerror=()=>{const e=new Error('فشل تحميل OneSignalSDK.page.js من CDN');window.ASLOneSignalDiag.error=e;log('SDK SCRIPT ERROR',errorText(e));reject(e)};
+   document.head.appendChild(s);
+   window.__aslDiagScript=s;
+   window.__aslDiagLoadedResolve=resolve;
+   setTimeout(()=>{if(!window.ASLOneSignalDiag.loaded)reject(new Error('انتهت مهلة تحميل ملف SDK'));},25000);
+  });
+  setCheck('تحميل مكتبة OneSignal','تم تحميل الملف', 'ok');
+ }catch(e){setCheck('تحميل مكتبة OneSignal',errorText(e),'fail');log('SDK LOAD FAILURE',errorText(e));finish();return}
+ try{
+  await Promise.race([
+   new Promise((resolve,reject)=>{const t=setInterval(()=>{if(window.ASLOneSignalDiag.instance){clearInterval(t);resolve()}if(window.ASLOneSignalDiag.error){clearInterval(t);reject(window.ASLOneSignalDiag.error)}},200)}),
+   timeout(30000,'انتهت مهلة تهيئة OneSignal')
+  ]);
+  setCheck('بدء Callback','بدأ','ok');setCheck('تهيئة OneSignal','نجحت','ok');
+  const ps=window.ASLOneSignalDiag.instance?.User?.PushSubscription;
+  setCheck('واجهة PushSubscription',!!ps,ps?'ok':'fail');
+  if(ps){setCheck('معرّف الاشتراك الحالي',ps.id||'لا يوجد (لم يتم طلب الاشتراك)',ps.id?'ok':'wait');setCheck('حالة الاشتراك',String(!!ps.optedIn),'')}
+ }catch(e){
+  setCheck('بدء Callback',String(window.ASLOneSignalDiag.callbackStarted),window.ASLOneSignalDiag.callbackStarted?'ok':'fail');
+  setCheck('تهيئة OneSignal',errorText(e),'fail');log('ONESIGNAL INITIALIZATION FAILURE',errorText(e));
+ }
+ try{const regs=await navigator.serviceWorker.getRegistrations();log('SERVICE WORKERS AFTER ONESIGNAL INIT',regs.map(r=>({scope:r.scope,active:r.active?.scriptURL||null,waiting:r.waiting?.scriptURL||null})))}catch(e){log('POST INIT SW ERROR',errorText(e))}
+ finish();
+}
+function finish(){report.finishedAt=new Date().toISOString();report.events=lines.slice();log('FINISHED','انتهى الفحص');report.events=lines.slice();$('copy').disabled=false;$('run').disabled=false;$('run').textContent='إعادة الفحص';running=false}
+$('run').addEventListener('click',run);
+$('clear').addEventListener('click',()=>{lines=[];report={};checksEl.innerHTML='';logEl.textContent='تم مسح النتائج.';$('copy').disabled=true});
+$('copy').addEventListener('click',async()=>{const payload=JSON.stringify({...report,events:lines},null,2);try{await navigator.clipboard.writeText(payload);$('copy').textContent='تم النسخ ✓';setTimeout(()=>$('copy').textContent='نسخ التقرير',1800)}catch(e){log('CLIPBOARD ERROR',errorText(e));logEl.textContent+='\n\n'+payload}});
+})();
+</script>
+</body>
+</html>
