@@ -46,6 +46,7 @@
 الإعدادات التفصيلية:
 - [إعداد رفع صور المنتجات](docs/IMAGE_UPLOAD_SETUP.md)
 - [إعداد الطلبات وسندات الدفع](docs/ORDER_CHECKOUT_SETUP.md)
+- [إعداد اختبار إشعارات OneSignal](docs/ONESIGNAL_PUSH_SETUP.md)
 
 ## GitHub Pages
 
