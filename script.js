@@ -81,3 +81,64 @@ renderAll();
 renderQuiz();
 
 loadPublicCatalog();
+
+// OneSignal test opt-in is deliberately gated behind ?push-test=1.
+// Normal storefront visitors are not prompted until the test phase is approved.
+(function initAslPushTest() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('push-test') !== '1') return;
+  const modal = document.getElementById('aslPushTestModal');
+  const enable = document.getElementById('aslPushTestEnable');
+  const close = document.getElementById('aslPushTestClose');
+  const status = document.getElementById('aslPushTestStatus');
+  if (!modal || !enable || !status) return;
+  modal.hidden = false;
+  const setStatus = (message, kind) => {
+    status.textContent = message;
+    status.dataset.type = kind || 'info';
+  };
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+    setStatus('هذا المتصفح لا يدعم إشعارات الويب المطلوبة للاختبار.', 'error');
+    enable.disabled = true;
+    return;
+  }
+  close?.addEventListener('click', () => { modal.hidden = true; });
+  enable.addEventListener('click', async () => {
+    enable.disabled = true;
+    enable.textContent = 'جارٍ طلب الإذن وتسجيل الجهاز…';
+    try {
+      const OneSignal = window.ASLOneSignal;
+      if (!OneSignal || !OneSignal.User || !OneSignal.User.PushSubscription) {
+        throw new Error('لم تكتمل تهيئة OneSignal بعد. حدّث الصفحة وحاول مجددًا.');
+      }
+      await OneSignal.User.PushSubscription.optIn();
+      let subscriptionId = OneSignal.User.PushSubscription.id;
+      for (let attempt = 0; !subscriptionId && attempt < 12; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        subscriptionId = OneSignal.User.PushSubscription.id;
+      }
+      if (!subscriptionId || !OneSignal.User.PushSubscription.optedIn) {
+        throw new Error('لم يتأكد اشتراك هذا الجهاز. تحقق من إذن الإشعارات في المتصفح.');
+      }
+      const response = await fetch('https://script.google.com/macros/s/AKfycbwzIZn9u6sKUJtSzni9fE5taY9nCOjn_v5GRA7usChrc6DEDvqBytTVRh6zp-3eO0bI/exec', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify({
+          action: 'imagePushSubscribe',
+          subscriptionId,
+          userAgent: navigator.userAgent
+        })
+      });
+      const result = await response.json();
+      if (!response.ok || !result || result.ok !== true) {
+        throw new Error(result?.error || 'تعذر حفظ الاشتراك في قاعدة البيانات.');
+      }
+      setStatus('تم تفعيل الاشتراك وحفظ هذا الجهاز. انتقل إلى لوحة الإدارة لإرسال إشعار الاختبار.', 'success');
+      enable.textContent = 'تم تفعيل إشعارات الاختبار';
+    } catch (error) {
+      setStatus(error.message || 'تعذر إكمال الاختبار.', 'error');
+      enable.disabled = false;
+      enable.textContent = 'إعادة المحاولة';
+    }
+  });
+})();
