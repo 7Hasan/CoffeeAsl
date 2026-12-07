@@ -1,4 +1,5 @@
-const CACHE_NAME = "asl-coffee-shell-v9";
+importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+const CACHE_NAME = "asl-coffee-shell-v10";
 const APP_ASSETS = [
   "./",
   "./index.html",
