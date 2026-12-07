@@ -53,6 +53,8 @@ function setupAslImageStorage() {
 function aslHandleImageAction_(body) {
   const action = String(body && body.action || '');
   try {
+    // Public opt-in endpoint: browser permission is requested only after explicit user action.
+    if (action === 'imagePushSubscribe') return aslHandlePushSubscribe_(body);
     if (action === 'imageAdminLogin') return aslImageLogin_(body);
 
     // Product administration shares the existing, server-validated image session.
