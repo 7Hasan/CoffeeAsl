@@ -523,18 +523,49 @@ async function runAdminBackupNow(){
 
 function renderAdminOrders() {
   const root = document.getElementById('ordersTable');
+  if (!root) return;
   const options = ['pending_payment_review','payment_verified','confirmed','preparing','shipped','delivered','cancelled'];
-  root.innerHTML = aslAdminOrders.map(o => {
+  const query = (document.getElementById('orderSearch')?.value || '').trim().toLocaleLowerCase();
+  const statusFilter = document.getElementById('orderStatusFilter')?.value || '';
+  const filtered = aslAdminOrders.filter(o => {
+    const haystack = [o.order_id,o.customer_name,o.phone,o.city,o.address].join(' ').toLocaleLowerCase();
+    return (!query || haystack.includes(query)) && (!statusFilter || o.status === statusFilter);
+  });
+  const count = document.getElementById('ordersCount');
+  if (count) count.textContent = 'عرض ' + filtered.length + ' من ' + aslAdminOrders.length + ' طلب';
+  root.innerHTML = filtered.map(o => {
     const count = (o.items || []).reduce((sum,x) => sum + Number(x.quantity || 0),0);
     return '<tr><td><strong>' + esc(o.order_id) + '</strong></td><td>' + esc(o.customer_name) + '<small class="order-subline">' + esc(o.phone || '') + '</small></td>' +
       '<td>' + esc(o.created_at || '') + '</td><td>' + count + '</td><td>' + money(o.total,o.currency) + '</td>' +
       '<td><span class="tag">' + esc(adminOrderStatusLabel(o.status)) + '</span></td><td class="admin-row-actions">' +
-      (o.payment_receipt_file_id ? '<button class="text-btn" type="button" data-view-receipt="' + esc(o.order_id) + '">عرض السند</button>' : '—') +
-      '<select data-order-admin-status="' + esc(o.order_id) + '">' + options.map(s => '<option value="' + s + '"' + (s === o.status ? ' selected' : '') + '>' + esc(adminOrderStatusLabel(s)) + '</option>').join('') + '</select>' +
+      '<button class="text-btn" type="button" data-view-order="' + esc(o.order_id) + '">التفاصيل</button>' +
+      (o.payment_receipt_file_id ? '<button class="text-btn" type="button" data-view-receipt="' + esc(o.order_id) + '">السند</button>' : '') +
+      '<select aria-label="تغيير حالة الطلب ' + esc(o.order_id) + '" data-order-admin-status="' + esc(o.order_id) + '">' + options.map(s => '<option value="' + s + '"' + (s === o.status ? ' selected' : '') + '>' + esc(adminOrderStatusLabel(s)) + '</option>').join('') + '</select>' +
       '</td></tr>';
-  }).join('') || '<tr><td colspan="7" class="empty">لا توجد طلبات حاليًا.</td></tr>';
+  }).join('') || '<tr><td colspan="7" class="empty">' + (aslAdminOrders.length ? 'لا توجد طلبات تطابق البحث أو التصفية.' : 'لا توجد طلبات حاليًا.') + '</td></tr>';
+}
+function showAdminOrderDetails(orderId) {
+  const order = aslAdminOrders.find(o => String(o.order_id) === String(orderId));
+  if (!order) return;
+  const items = order.items || [];
+  const root = document.getElementById('orderDetailsRoot');
+  const itemRows = items.map(item => '<tr><td><strong>' + esc(item.product_name || item.product_id) + '</strong><small class="order-subline">' + esc(item.variant_name || '') + (item.weight_grams ? ' · ' + Number(item.weight_grams) + ' جم' : '') + '</small></td><td>' + Number(item.quantity || 0) + '</td><td>' + money(item.unit_price, item.currency || order.currency) + '</td><td>' + money(item.line_total || Number(item.unit_price || 0) * Number(item.quantity || 0), item.currency || order.currency) + '</td></tr>').join('');
+  root.innerHTML = '<div class="order-detail-overlay" role="dialog" aria-modal="true" aria-label="تفاصيل الطلب"><article class="order-detail-card"><div class="order-detail-head"><div><span class="eyebrow">ORDER DETAILS</span><h3>' + esc(order.order_id) + '</h3><span class="tag">' + esc(adminOrderStatusLabel(order.status)) + '</span></div><button type="button" class="receipt-close" data-close-order-details>إغلاق ×</button></div><div class="order-detail-grid"><section><h4>بيانات العميل</h4><p><b>الاسم:</b> ' + esc(order.customer_name || '—') + '</p><p><b>الهاتف:</b> ' + esc(order.phone || '—') + '</p><p><b>المدينة / المنطقة:</b> ' + esc(order.city || '—') + '</p><p><b>العنوان:</b> ' + esc(order.address || '—') + '</p><p><b>تاريخ الطلب:</b> ' + esc(order.created_at || '—') + '</p><p><b>ملاحظات العميل:</b> ' + esc(order.notes || 'لا توجد ملاحظات') + '</p></section><section><h4>ملخص الطلب</h4><p><b>عدد القطع:</b> ' + items.reduce((n,x)=>n+Number(x.quantity||0),0) + '</p><p><b>الإجمالي:</b> ' + money(order.total,order.currency) + '</p><p><b>حالة الطلب:</b> ' + esc(adminOrderStatusLabel(order.status)) + '</p><p><b>حالة حجز المخزون:</b> ' + (String(order.stock_reserved)==='true' || order.stock_reserved===true ? 'محجوز' : 'غير محجوز') + '</p>' + (order.payment_receipt_file_id ? '<p><b>سند الدفع:</b> مرفق ومحفوظ بشكل خاص</p><button type="button" class="primary-btn" data-detail-receipt="' + esc(order.order_id) + '">عرض سند الدفع</button>' : '<p>لا يوجد سند دفع مرفق.</p>') + '</section></div><div class="order-detail-items"><h4>المنتجات المطلوبة</h4><div class="table-wrap"><table><thead><tr><th>المنتج / الخيار</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>' + (itemRows || '<tr><td colspan="4">لا توجد عناصر مسجلة.</td></tr>') + '</tbody></table></div></div></article></div>';
+  root.querySelector('[data-close-order-details]').addEventListener('click',()=>{root.innerHTML=''});
+  root.querySelector('.order-detail-overlay').addEventListener('click',event=>{if(event.target.classList.contains('order-detail-overlay'))root.innerHTML=''});
+  root.querySelector('[data-detail-receipt]')?.addEventListener('click',()=>root.querySelector('[data-close-order-details]').click() || document.querySelector('[data-view-receipt="' + CSS.escape(order.order_id) + '"]')?.click());
 }
 
+document.getElementById('orderSearch')?.addEventListener('input', renderAdminOrders);
+document.getElementById('orderStatusFilter')?.addEventListener('change', renderAdminOrders);
+document.getElementById('refreshOrders')?.addEventListener('click', async event => {
+  const button = event.currentTarget; button.disabled = true; button.textContent = 'جارٍ التحديث…';
+  try { await loadAdminOrders(); } finally { button.disabled = false; button.textContent = 'تحديث الطلبات'; }
+});
+document.getElementById('ordersTable')?.addEventListener('click', event => {
+  const button = event.target.closest('[data-view-order]');
+  if (button) showAdminOrderDetails(button.dataset.viewOrder);
+});
 document.getElementById('exportOrdersCsv')?.addEventListener('click', exportAdminOrdersCsv);
 document.getElementById('runReport')?.addEventListener('click',renderAdminReports);
 document.getElementById('exportReport')?.addEventListener('click',exportAdminReportCsv);
