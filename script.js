@@ -107,6 +107,15 @@ loadPublicCatalog();
     enable.disabled = true;
     enable.textContent = 'جارٍ طلب الإذن وتسجيل الجهاز…';
     try {
+      const support = {
+        secure: window.isSecureContext,
+        notification: 'Notification' in window,
+        serviceWorker: 'serviceWorker' in navigator,
+        pushManager: 'PushManager' in window,
+        pushOptions: typeof window.PushSubscriptionOptions !== 'undefined',
+        sdkLoaded: !!window.ASLOneSignalSdkLoaded,
+        callbackStarted: !!window.ASLOneSignalCallbackStarted
+      };
       let OneSignal = window.ASLOneSignal;
       if (!OneSignal && window.ASLOneSignalReady) {
         try {
@@ -115,8 +124,16 @@ loadPublicCatalog();
             new Promise((_, reject) => setTimeout(() => reject(new Error('استغرق تحميل OneSignal وقتًا أطول من المتوقع. افتح الموقع في Chrome أو Safari مباشرة ثم أعد المحاولة.')), 20000))
           ]);
         } catch (initError) {
-          const detail = window.ASLOneSignalInitError?.message || initError?.message || 'سبب غير معروف';
-          throw new Error('تعذرت تهيئة OneSignal على هذا المتصفح: ' + detail);
+          const detail = window.ASLOneSignalInitError?.message || initError?.message || 'انتهت مهلة الانتظار';
+          const missing = [];
+          if (!support.secure) missing.push('الاتصال ليس HTTPS آمنًا');
+          if (!support.notification) missing.push('Notification غير مدعوم');
+          if (!support.serviceWorker) missing.push('Service Worker غير مدعوم');
+          if (!support.pushManager) missing.push('Push API غير مدعوم');
+          if (!support.pushOptions) missing.push('PushSubscriptionOptions غير متاح');
+          if (!support.sdkLoaded) missing.push('ملف OneSignal لم يكتمل تحميله وقد يكون محجوبًا من الشبكة أو المتصفح');
+          else if (!support.callbackStarted) missing.push('ملف SDK وصل لكن لم يبدأ التهيئة؛ فشل فحص دعم Web Push محتمل');
+          throw new Error('فشل تهيئة OneSignal: ' + detail + (missing.length ? ' | الفحص: ' + missing.join('، ') : ' | واجهات المتصفح الأساسية متاحة؛ نحتاج سجل Console لمعرفة السبب.'));
         }
       }
       if (!OneSignal || !OneSignal.User || !OneSignal.User.PushSubscription) {
