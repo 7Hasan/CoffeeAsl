@@ -24,6 +24,7 @@
       serviceWorkerPath: "/CoffeeAsl/sw.js",
       serviceWorkerParam: { scope: "/CoffeeAsl/" }
     });
+    window.ASLOneSignal = OneSignal;
   });
 </script>
 <title>أصل | ASL Coffee</title>
@@ -152,6 +153,16 @@
 </main>
 
 <footer class="site-footer"><div class="container footer-inner"><div class="footer-brand"><img src="./ASL_logo.png" alt="أصل"><span>القهوة تبدأ من الأصل.</span></div><div class="footer-links"><a href="#home">الرئيسية</a><a href="#catalog">المحاصيل</a><a href="#explorer">مستكشف القهوة</a><a href="#story">عن أصل</a><a href="./admin.html">الإدارة</a></div><small>© 2026 ASL Coffee · جميع الحقوق محفوظة</small></div></footer>
+<div id="aslPushTestModal" class="asl-push-test" hidden role="dialog" aria-modal="true" aria-labelledby="aslPushTestTitle">
+  <div class="asl-push-test-card">
+    <button type="button" class="asl-push-test-close" id="aslPushTestClose" aria-label="إغلاق">×</button>
+    <span class="asl-push-test-kicker">ASL / PUSH PREVIEW</span>
+    <h2 id="aslPushTestTitle">جرّب إشعارات أصل</h2>
+    <p>هذه نافذة اختبار خاصة، لن تظهر لزوار المتجر العاديين. اضغط تفعيل لتسجيل هذا الجهاز وإرسال إشعار تجريبي إليه لاحقًا من لوحة الإدارة.</p>
+    <button type="button" class="button button-dark" id="aslPushTestEnable">تفعيل إشعارات الاختبار</button>
+    <p id="aslPushTestStatus" class="asl-push-test-status" role="status" aria-live="polite"></p>
+  </div>
+</div>
 <div id="modalRoot"></div><div id="toast" class="toast hide" role="status" aria-live="polite"></div>
 <script src="./script.js" defer></script>
 </body>
