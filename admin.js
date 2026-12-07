@@ -544,13 +544,41 @@ function renderAdminOrders() {
       '</td></tr>';
   }).join('') || '<tr><td colspan="7" class="empty">' + (aslAdminOrders.length ? 'لا توجد طلبات تطابق البحث أو التصفية.' : 'لا توجد طلبات حاليًا.') + '</td></tr>';
 }
+function aslWhatsAppNumber(value) {
+  let digits = String(value || '').replace(/\\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('0')) digits = '967' + digits.slice(1);
+  else if (digits.startsWith('7') && digits.length === 9) digits = '967' + digits;
+  return digits.length >= 10 && digits.length <= 15 ? digits : '';
+}
+function aslOrderWhatsAppMessage(order) {
+  const firstName = String(order.customer_name || '').trim().split(/\\s+/)[0] || 'عميلنا';
+  const statusMessages = {
+    pending_payment_review: 'استلمنا طلبك وسند الدفع، وطلبك الآن بانتظار مراجعة التحويل.',
+    payment_verified: 'تم التحقق من عملية الدفع بنجاح، شكرًا لثقتك بنا.',
+    confirmed: 'تم تأكيد طلبك، ونعمل على تجهيزه.',
+    preparing: 'بدأنا تجهيز طلبك بعناية.',
+    shipped: 'طلبك خرج للتوصيل. سيتواصل معك فريق التوصيل لترتيب الاستلام.',
+    delivered: 'نأمل أن تكون قهوتك قد وصلت واستمتعت بها. شكرًا لاختيارك أصل.',
+    cancelled: 'تم تحديث حالة طلبك إلى ملغي. إذا كان لديك أي استفسار، يسعدنا تواصلك معنا.'
+  };
+  const body = statusMessages[order.status] || 'تم تحديث حالة طلبك إلى: ' + adminOrderStatusLabel(order.status) + '.';
+  return 'مرحبًا ' + firstName + '،\\n' + body + '\\n\\nرقم الطلب: ' + order.order_id + '\\nإجمالي الطلب: ' + money(order.total,order.currency) + '\\n\\nأصل | ASL Coffee';
+}
+
 function showAdminOrderDetails(orderId) {
   const order = aslAdminOrders.find(o => String(o.order_id) === String(orderId));
   if (!order) return;
   const items = order.items || [];
   const root = document.getElementById('orderDetailsRoot');
   const itemRows = items.map(item => '<tr><td><strong>' + esc(item.product_name || item.product_id) + '</strong><small class="order-subline">' + esc(item.variant_name || '') + (item.weight_grams ? ' · ' + Number(item.weight_grams) + ' جم' : '') + '</small></td><td>' + Number(item.quantity || 0) + '</td><td>' + money(item.unit_price, item.currency || order.currency) + '</td><td>' + money(item.line_total || Number(item.unit_price || 0) * Number(item.quantity || 0), item.currency || order.currency) + '</td></tr>').join('');
-  root.innerHTML = '<div class="order-detail-overlay" role="dialog" aria-modal="true" aria-label="تفاصيل الطلب"><article class="order-detail-card"><div class="order-detail-head"><div><span class="eyebrow">ORDER DETAILS</span><h3>' + esc(order.order_id) + '</h3><span class="tag">' + esc(adminOrderStatusLabel(order.status)) + '</span></div><button type="button" class="receipt-close" data-close-order-details>إغلاق ×</button></div><div class="order-detail-grid"><section><h4>بيانات العميل</h4><p><b>الاسم:</b> ' + esc(order.customer_name || '—') + '</p><p><b>الهاتف:</b> ' + esc(order.phone || '—') + '</p><p><b>المدينة / المنطقة:</b> ' + esc(order.city || '—') + '</p><p><b>العنوان:</b> ' + esc(order.address || '—') + '</p><p><b>تاريخ الطلب:</b> ' + esc(order.created_at || '—') + '</p><p><b>ملاحظات العميل:</b> ' + esc(order.notes || 'لا توجد ملاحظات') + '</p></section><section><h4>ملخص الطلب</h4><p><b>عدد القطع:</b> ' + items.reduce((n,x)=>n+Number(x.quantity||0),0) + '</p><p><b>الإجمالي:</b> ' + money(order.total,order.currency) + '</p><p><b>حالة الطلب:</b> ' + esc(adminOrderStatusLabel(order.status)) + '</p><p><b>حالة حجز المخزون:</b> ' + (String(order.stock_reserved)==='true' || order.stock_reserved===true ? 'محجوز' : 'غير محجوز') + '</p>' + (order.payment_receipt_file_id ? '<p><b>سند الدفع:</b> مرفق ومحفوظ بشكل خاص</p><button type="button" class="primary-btn" data-detail-receipt="' + esc(order.order_id) + '">عرض سند الدفع</button>' : '<p>لا يوجد سند دفع مرفق.</p>') + '</section></div><div class="order-detail-items"><h4>المنتجات المطلوبة</h4><div class="table-wrap"><table><thead><tr><th>المنتج / الخيار</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>' + (itemRows || '<tr><td colspan="4">لا توجد عناصر مسجلة.</td></tr>') + '</tbody></table></div></div></article></div>';
+  root.innerHTML = '<div class="order-detail-overlay" role="dialog" aria-modal="true" aria-label="تفاصيل الطلب"><article class="order-detail-card"><div class="order-detail-head"><div><span class="eyebrow">ORDER DETAILS</span><h3>' + esc(order.order_id) + '</h3><span class="tag">' + esc(adminOrderStatusLabel(order.status)) + '</span></div><button type="button" class="receipt-close" data-close-order-details>إغلاق ×</button></div><div class="order-detail-grid"><section><h4>بيانات العميل</h4><p><b>الاسم:</b> ' + esc(order.customer_name || '—') + '</p><p><b>الهاتف:</b> ' + esc(order.phone || '—') + '</p><p><b>المدينة / المنطقة:</b> ' + esc(order.city || '—') + '</p><p><b>العنوان:</b> ' + esc(order.address || '—') + '</p><p><b>تاريخ الطلب:</b> ' + esc(order.created_at || '—') + '</p><p><b>ملاحظات العميل:</b> ' + esc(order.notes || 'لا توجد ملاحظات') + '</p></section><section><h4>ملخص الطلب</h4><p><b>عدد القطع:</b> ' + items.reduce((n,x)=>n+Number(x.quantity||0),0) + '</p><p><b>الإجمالي:</b> ' + money(order.total,order.currency) + '</p><p><b>حالة الطلب:</b> ' + esc(adminOrderStatusLabel(order.status)) + '</p><p><b>حالة حجز المخزون:</b> ' + (String(order.stock_reserved)==='true' || order.stock_reserved===true ? 'محجوز' : 'غير محجوز') + '</p>' + (order.payment_receipt_file_id ? '<p><b>سند الدفع:</b> مرفق ومحفوظ بشكل خاص</p><button type="button" class="primary-btn" data-detail-receipt="' + esc(order.order_id) + '">عرض سند الدفع</button>' : '<p>لا يوجد سند دفع مرفق.</p>') + '<div class="order-whatsapp-action"><button type="button" class="whatsapp-order-btn" data-send-order-whatsapp="' + esc(order.order_id) + '">تجهيز رسالة واتساب للعميل</button><small>ستفتح رسالة جاهزة للمراجعة والإرسال من حساب واتساب المتجر.</small></div></section></div><div class="order-detail-items"><h4>المنتجات المطلوبة</h4><div class="table-wrap"><table><thead><tr><th>المنتج / الخيار</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>' + (itemRows || '<tr><td colspan="4">لا توجد عناصر مسجلة.</td></tr>') + '</tbody></table></div></div></article></div>';
+  root.querySelector('[data-send-order-whatsapp]')?.addEventListener('click', event => {
+    const phone = aslWhatsAppNumber(order.phone);
+    if (!phone) { alert('رقم هاتف العميل غير صالح لفتح واتساب. راجع الرقم في الطلب.'); return; }
+    const url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(aslOrderWhatsAppMessage(order));
+    window.open(url, '_blank', 'noopener,noreferrer');
+  });
   root.querySelector('[data-close-order-details]').addEventListener('click',()=>{root.innerHTML=''});
   root.querySelector('.order-detail-overlay').addEventListener('click',event=>{if(event.target.classList.contains('order-detail-overlay'))root.innerHTML=''});
   root.querySelector('[data-detail-receipt]')?.addEventListener('click',()=>root.querySelector('[data-close-order-details]').click() || document.querySelector('[data-view-receipt="' + CSS.escape(order.order_id) + '"]')?.click());
