@@ -18,6 +18,7 @@
     <button class="side-link" data-tab="backups">◷ <span>النسخ الاحتياطي</span></button>
     <button class="side-link" data-tab="discounts">◇ <span>أكواد المؤثرين</span></button>
     <button class="side-link" data-tab="taste">✳ <span>تحليل ذوق العملاء</span></button>
+    <button class="side-link" data-tab="push">♧ <span>الإشعارات</span></button>
     <div class="side-bottom"><a href="./index.html">↗ العودة إلى المتجر</a><small>ASL COFFEE · CONTROL CENTER</small></div>
   </aside>
   <main class="workspace">
@@ -95,6 +96,21 @@
     <section id="backups" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">DISASTER RECOVERY</span><h2>النسخ الاحتياطي</h2><p>اختر فاصلًا زمنيًا قابلًا للتغيير. النسخ الدورية تحفظ قاعدة البيانات، والنسخة الشاملة الأسبوعية تحفظ الملفات الخاصة وأرشيف الموقع.</p></div></div><div class="panel"><div class="backup-controls"><label class="backup-toggle"><input type="checkbox" id="backupEnabled"> تفعيل النسخ التلقائي</label><label>وحدة التكرار<select id="backupIntervalUnit"><option value="minute">دقائق</option><option value="hour">ساعات</option><option value="day">أيام</option><option value="week">أسابيع</option></select></label><label>كل كم؟<input id="backupIntervalValue" type="number" min="1" max="30" step="1" value="1"></label><button class="primary-btn" id="saveBackupMode" type="button">حفظ الجدولة</button><button class="ghost-btn" id="runBackupNow" type="button">نسخ شامل الآن</button></div><div id="backupStatus" class="backup-status">جارٍ تحميل الإعدادات…</div><p class="muted">الفواصل المتاحة حاليًا: 1 أو 5 أو 10 أو 15 أو 30 دقيقة؛ 1 أو 2 أو 4 أو 6 أو 8 أو 12 ساعة؛ من يوم إلى 30 يومًا؛ ومن أسبوع إلى 4 أسابيع. يمكن إضافة وحدات أو فواصل جديدة لاحقًا دون تغيير واجهة الإدارة. النسخة الشاملة الأسبوعية مستقلة عن فاصل قاعدة البيانات. لمنع استهلاك مساحة Drive بلا حدود: يحتفظ النظام بآخر 288 نسخة دورية و12 نسخة شاملة، إضافة إلى حد 45 يومًا.</p></div><div class="panel"><div class="panel-head"><h3>سجل النسخ الاحتياطية</h3><button class="text-btn" id="refreshBackups" type="button">تحديث</button></div><div id="backupHistory" class="backup-history"></div></div></section>
     <section id="discounts" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">INFLUENCER TRACKING</span><h2>أكواد المؤثرين</h2><p>استخدام الأكواد المرتبط بالطلبات المسجلة في هذا المتصفح.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>الكود</th><th>المؤثر</th><th>قيمة الخصم</th><th>مرات الاستخدام</th><th>الحالة</th></tr></thead><tbody id="discountsTable"></tbody></table></div></div></section>
     <section id="taste" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">CUSTOMER TASTE INSIGHTS</span><h2>تحليل ذوق العملاء</h2><p>ملخص اختيارات اختبار الذوق المسجلة محليًا. هذه البيانات لا تزال تجريبية.</p></div></div><div class="metric-grid" id="tasteMetrics"></div><div class="analytics-grid"><article class="panel"><div class="panel-head"><div><span class="eyebrow">POPULAR ANSWERS</span><h3>الاختيارات الأكثر شيوعًا</h3></div></div><div id="tasteBreakdown" class="rank-list"></div></article><article class="panel"><div class="panel-head"><div><span class="eyebrow">RECENT QUIZZES</span><h3>آخر نتائج الاختبار</h3></div></div><div id="recentQuizzes" class="rank-list"></div></article></div></section>
+    <section id="push" class="tab-panel">
+      <div class="section-intro"><div><span class="eyebrow">ONESIGNAL WEB PUSH</span><h2>إدارة إشعارات أصل</h2><p>مرحلة اختبار مغلقة: لا توجد حملات جماعية أو رسائل للعملاء حتى اعتماد الاختبار.</p></div></div>
+      <div class="metric-grid" id="pushMetrics"><article class="metric"><span>الاشتراكات المسجلة</span><strong>—</strong><small>جارٍ التحميل</small></article></div>
+      <div class="panel">
+        <div class="panel-head"><div><span class="eyebrow">DEVICE TEST</span><h3>إرسال إشعار إلى جهاز الاختبار</h3></div><button class="ghost-btn" id="refreshPushStatus" type="button">تحديث</button></div>
+        <div class="admin-editor-grid">
+          <label>الجهاز المسجل<select id="pushTestSubscription"><option value="">لا توجد أجهزة بعد</option></select></label>
+          <label>عنوان الإشعار<input id="pushTestTitle" maxlength="80" value="اختبار إشعارات أصل"></label>
+          <label class="editor-wide">نص الإشعار<input id="pushTestMessage" maxlength="180" value="تم تفعيل إشعارات أصل بنجاح."></label>
+        </div>
+        <div class="editor-actions"><button class="primary-btn" id="sendPushTest" type="button">إرسال إشعار تجريبي للجهاز المحدد</button></div>
+        <div id="pushAdminStatus" class="image-status" role="status" aria-live="polite"></div>
+      </div>
+      <div class="panel"><div class="panel-head"><h3>الأجهزة المسجلة</h3></div><div class="table-wrap"><table><thead><tr><th>معرّف الاشتراك</th><th>الحالة</th><th>المصدر</th><th>آخر تحديث</th></tr></thead><tbody id="pushSubscriptionsTable"><tr><td colspan="4" class="empty">جارٍ تحميل البيانات…</td></tr></tbody></table></div></div>
+    </section>
     <footer>ASL COFFEE · لوحة الإدارة · تقارير الطلبات الفعلية</footer>
   </main>
 </div>
