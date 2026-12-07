@@ -73,6 +73,22 @@ async function run(){
  }
  if(!support.secureContext){log('STOP','الصفحة ليست ضمن سياق HTTPS آمن.');finish();return}
  if(!support.serviceWorker||!support.pushManager||!support.notification){log('STOP','واجهة مطلوبة غير متاحة في هذا المتصفح.');finish();return}
+ // Isolate browser SW execution from the external OneSignal worker import.
+ for(const probe of [
+  {name:'عامل تشخيص بسيط (بدون OneSignal)',path:'/CoffeeAsl/diagnostic-probes/plain/sw.js',scope:'/CoffeeAsl/diagnostic-probes/plain/'},
+  {name:'عامل تشخيص OneSignal (استيراد المكتبة فقط)',path:'/CoffeeAsl/diagnostic-probes/onesignal/sw.js',scope:'/CoffeeAsl/diagnostic-probes/onesignal/'}
+ ]){
+  try{
+   log('PROBE REGISTER',probe.name);
+   const reg=await Promise.race([navigator.serviceWorker.register(probe.path,{scope:probe.scope}),timeout(12000,'مهلة '+probe.name)]);
+   const worker=reg.installing||reg.waiting||reg.active;
+   if(worker&&worker.state!=='activated')await Promise.race([new Promise(resolve=>{worker.addEventListener('statechange',()=>{if(['activated','redundant'].includes(worker.state))resolve()})}),timeout(10000,'مهلة تفعيل '+probe.name)]);
+   const state=(reg.active||reg.waiting||reg.installing)?.state||'unknown';
+   setCheck(probe.name,{registered:true,state,scope:reg.scope},state==='activated'?'ok':'wait');
+   log('PROBE SUCCESS',{name:probe.name,state,scope:reg.scope});
+   await reg.unregister();
+  }catch(e){setCheck(probe.name,errorText(e),'fail');log('PROBE FAILURE',{name:probe.name,error:errorText(e)})}
+ }
  // Register the app worker explicitly before initializing OneSignal, so registration/install errors are visible.
  try{
   log('SERVICE WORKER REGISTER','registering /CoffeeAsl/sw.js with /CoffeeAsl/ scope');
