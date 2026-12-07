@@ -73,6 +73,16 @@ async function run(){
  }
  if(!support.secureContext){log('STOP','الصفحة ليست ضمن سياق HTTPS آمن.');finish();return}
  if(!support.serviceWorker||!support.pushManager||!support.notification){log('STOP','واجهة مطلوبة غير متاحة في هذا المتصفح.');finish();return}
+ // Register the app worker explicitly before initializing OneSignal, so registration/install errors are visible.
+ try{
+  log('SERVICE WORKER REGISTER','registering /CoffeeAsl/sw.js with /CoffeeAsl/ scope');
+  const registration=await Promise.race([navigator.serviceWorker.register('/CoffeeAsl/sw.js',{scope:'/CoffeeAsl/'}),timeout(12000,'مهلة تسجيل Service Worker')]);
+  setCheck('طلب تسجيل Service Worker',{scope:registration.scope,active:registration.active?.scriptURL||null,installing:registration.installing?.scriptURL||null,waiting:registration.waiting?.scriptURL||null},'ok');
+  log('SERVICE WORKER REGISTERED',{scope:registration.scope,state:registration.active?.state||registration.installing?.state||registration.waiting?.state||'unknown'});
+  const ready=await Promise.race([navigator.serviceWorker.ready,timeout(15000,'مهلة تفعيل Service Worker')]);
+  setCheck('تفعيل Service Worker',{scope:ready.scope,active:ready.active?.scriptURL||null,state:ready.active?.state||'unknown'},ready.active?'ok':'fail');
+  log('SERVICE WORKER READY',{scope:ready.scope,active:ready.active?.scriptURL||null,state:ready.active?.state||'unknown'});
+ }catch(e){setCheck('تسجيل/تفعيل Service Worker',errorText(e),'fail');log('SERVICE WORKER REGISTRATION FAILURE',errorText(e))}
  // Load the SDK independently on this page and capture its deferred initialization result.
  window.ASLOneSignalDiag={loaded:false,callbackStarted:false,instance:null,error:null};
  window.OneSignalDeferred=window.OneSignalDeferred||[];
