@@ -45,6 +45,12 @@ function aslHandleProductAdminAction_(body) {
     case 'imageAdminBackupRunNow':
       return aslAdminBackupRunNow_();
 
+    case 'imageAdminPushStatus':
+      return aslPushAdminStatus_();
+
+    case 'imageAdminPushSendTest':
+      return aslPushAdminSendTest_(body);
+
     default:
       throw new Error('Unsupported product administration action: ' + action);
   }
