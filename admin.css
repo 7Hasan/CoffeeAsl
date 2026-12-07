@@ -88,3 +88,10 @@
 .order-detail-items th,.order-detail-items td{padding:10px;text-align:right;border-bottom:1px solid var(--line);font-size:10px}
 .order-detail-items th{color:var(--muted);font-weight:700}
 @media(max-width:620px){.order-toolbar-actions{width:100%}.order-toolbar-actions button{flex:1}.order-filters{align-items:stretch}.order-filters label,.order-filters input,.order-filters select{width:100%;min-width:0}.order-filters>span{margin:0}.order-detail-grid{grid-template-columns:1fr}.order-detail-card{padding:15px}.order-detail-head{align-items:center}}
+
+
+/* Customer status message — WhatsApp handoff */
+.order-whatsapp-action{display:grid;gap:7px;margin-top:16px;padding-top:13px;border-top:1px solid var(--line)}
+.whatsapp-order-btn{width:100%;border:0;border-radius:7px;padding:11px 14px;background:#176b45;color:#fff;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.whatsapp-order-btn:hover{filter:brightness(.96)}
+.order-whatsapp-action small{font-size:9px;line-height:1.7;color:var(--muted)}
