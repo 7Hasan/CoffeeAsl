@@ -47,7 +47,7 @@ function logOneSignalResources(){
 function timeout(ms,label){return new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' ('+ms+'ms)')),ms))}
 async function run(){
  if(running)return;running=true;finished=false;$('run').disabled=true;$('run').textContent='جارٍ الفحص…';lines=[];report={};checksEl.innerHTML='';logEl.textContent='';log('START','ASL OneSignal diagnostics');
- watchdog=setTimeout(()=>{if(!finished){log('WATCHDOG','تجاوز الفحص الحد الزمني؛ تم إيقاف الانتظار وإتاحة التقرير.');setCheck('النتيجة','توقف الفحص عند مهلة الأمان؛ راجع آخر حدث في السجل','fail');finish()}},50000);
+ watchdog=setTimeout(()=>{if(!finished){log('WATCHDOG','تجاوز الفحص الحد الزمني؛ تم إيقاف الانتظار وإتاحة التقرير.');try{logOneSignalResources()}catch(e){log('RESOURCE TIMING ERROR',errorText(e))}setCheck('النتيجة','توقف الفحص عند مهلة الأمان؛ راجع آخر حدث في السجل','fail');finish()}},50000);
  const support={
   url:location.href,origin:location.origin,secureContext:isSecureContext,online:navigator.onLine,
   userAgent:navigator.userAgent,language:navigator.language,platform:navigator.platform,
@@ -111,13 +111,14 @@ async function run(){
  window.ASLOneSignalDiag={loaded:false,callbackStarted:false,instance:null,error:null};
  window.OneSignalDeferred=window.OneSignalDeferred||[];
  window.OneSignalDeferred.push(async function(OneSignal){
-  window.ASLOneSignalDiag.callbackStarted=true;log('ONESIGNAL DEFERRED CALLBACK','started');
+  if(window.ASLOneSignalDiag.callbackStarted){log('ONESIGNAL DEFERRED CALLBACK','duplicate callback ignored');return;}
+  window.ASLOneSignalDiag.callbackStarted=true;log('ONESIGNAL DEFERRED CALLBACK','started (single-run guard)');
   try{
    if(OneSignal.Debug?.setLogLevel)OneSignal.Debug.setLogLevel('debug');
    log('ONESIGNAL INIT','calling init');
    await OneSignal.init({appId:'d50d0053-5ad8-49e8-a68e-3ca50331a06e',safari_web_id:'web.onesignal.auto.41b6a3ea-cfe2-480b-805a-97ab17a018f3',serviceWorkerPath:'/CoffeeAsl/sw.js',serviceWorkerParam:{scope:'/CoffeeAsl/'}});
    window.ASLOneSignalDiag.instance=OneSignal;log('ONESIGNAL INIT','SUCCESS');
-  }catch(e){window.ASLOneSignalDiag.error=e;log('ONESIGNAL INIT ERROR',errorText(e));throw e}
+  }catch(e){window.ASLOneSignalDiag.error=e;log('ONESIGNAL INIT ERROR',errorText(e));}
  });
  try{
   await new Promise((resolve,reject)=>{
