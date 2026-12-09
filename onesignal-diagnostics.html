@@ -36,6 +36,21 @@ let lines=[],report={},running=false,finished=false,watchdog=null;
 function log(label,detail){const line='['+new Date().toISOString()+'] '+label+(detail!==undefined?' — '+(typeof detail==='string'?detail:JSON.stringify(detail)):'' );lines.push(line);logEl.textContent=lines.join('\n');logEl.scrollTop=logEl.scrollHeight}
 function setCheck(name,value,state){report[name]=value;const el=document.createElement('div');el.className='item';const b=document.createElement('b');b.textContent=name;const v=document.createElement('span');v.className='value state '+(state||'');v.textContent=typeof value==='string'?value:JSON.stringify(value);el.append(b,v);const old=[...checksEl.children].find(x=>x.firstChild&&x.firstChild.textContent===name);if(old)old.replaceWith(el);else checksEl.append(el)}
 function errorText(e){return e?.stack||e?.message||String(e)}
+ // Observe dynamically injected OneSignal scripts (including JSONP sync) without recording query strings or payloads.
+ (function(){
+  const seen=new WeakSet();
+  function inspect(node){
+   if(!node||node.tagName!=='SCRIPT'||!node.src||seen.has(node))return;
+   let u;try{u=new URL(node.src,location.href)}catch(_){return}
+   if(!/onesignal\.com$/i.test(u.hostname))return;
+   seen.add(node);
+   log('NETWORK SCRIPT START',{host:u.hostname,path:u.pathname});
+  }
+  document.addEventListener('load',e=>{const s=e.target;if(s?.tagName==='SCRIPT'&&s.src){let u;try{u=new URL(s.src,location.href)}catch(_){return}if(/onesignal\.com$/i.test(u.hostname))log('NETWORK SCRIPT LOAD',{host:u.hostname,path:u.pathname})}},true);
+  document.addEventListener('error',e=>{const s=e.target;if(s?.tagName==='SCRIPT'&&s.src){let u;try{u=new URL(s.src,location.href)}catch(_){return}if(/onesignal\.com$/i.test(u.hostname))log('NETWORK SCRIPT ERROR',{host:u.hostname,path:u.pathname})}},true);
+  new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{inspect(n);if(n?.querySelectorAll)n.querySelectorAll('script[src]').forEach(inspect)}))).observe(document.documentElement,{childList:true,subtree:true});
+  document.querySelectorAll('script[src]').forEach(inspect);
+ })();
  // Observe OneSignal network traffic without recording tokens, payloads, or query strings.
  (function(){
   const originalFetch=window.fetch.bind(window);
@@ -66,7 +81,7 @@ window.addEventListener('unhandledrejection',e=>log('UNHANDLED REJECTION',errorT
 function consoleValue(x){if(typeof x==='string')return x;if(x instanceof Error)return x.stack||x.message;try{return JSON.stringify(x)}catch(_){return String(x)}}
 ['log','info','debug','warn','error'].forEach(method=>{const original=console[method]?.bind(console);if(!original)return;console[method]=(...args)=>{log('CONSOLE.'+method.toUpperCase(),args.map(consoleValue).join(' '));original(...args)};});
 function logOneSignalResources(){
- const items=performance.getEntriesByType('resource').filter(e=>{try{return /onesignal/i.test(new URL(e.name).hostname+new URL(e.name).pathname)}catch(_){return false}}).map(e=>{const u=new URL(e.name);return {host:u.hostname,path:u.pathname,durationMs:Math.round(e.duration),transferSize:e.transferSize||null,decodedBodySize:e.decodedBodySize||null,initiatorType:e.initiatorType}});
+ const items=performance.getEntriesByType('resource').filter(e=>{try{return /onesignal/i.test(new URL(e.name).hostname+new URL(e.name).pathname)}catch(_){return false}}).map(e=>{const u=new URL(e.name);return {host:u.hostname,path:u.pathname,durationMs:Math.round(e.duration),responseStatus:e.responseStatus||null,transferSize:e.transferSize||null,decodedBodySize:e.decodedBodySize||null,initiatorType:e.initiatorType}});
  log('ONESIGNAL RESOURCE TIMINGS',items);
 }
 function timeout(ms,label){return new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' ('+ms+'ms)')),ms))}
@@ -122,16 +137,13 @@ async function run(){
    await reg.unregister();
   }catch(e){setCheck(probe.name,errorText(e),'fail');log('PROBE FAILURE',{name:probe.name,error:errorText(e)})}
  }
- // Register the app worker explicitly before initializing OneSignal, so registration/install errors are visible.
+ // Do not register/update the production scope from diagnostics. Let OneSignal own its registration.
  try{
-  log('SERVICE WORKER REGISTER','registering /CoffeeAsl/sw.js with /CoffeeAsl/ scope');
-  const registration=await Promise.race([navigator.serviceWorker.register('/CoffeeAsl/sw.js',{scope:'/CoffeeAsl/'}),timeout(12000,'مهلة تسجيل Service Worker')]);
-  setCheck('طلب تسجيل Service Worker',{scope:registration.scope,active:registration.active?.scriptURL||null,installing:registration.installing?.scriptURL||null,waiting:registration.waiting?.scriptURL||null},'ok');
-  log('SERVICE WORKER REGISTERED',{scope:registration.scope,state:registration.active?.state||registration.installing?.state||registration.waiting?.state||'unknown'});
-  const ready=await Promise.race([navigator.serviceWorker.ready,timeout(15000,'مهلة تفعيل Service Worker')]);
-  setCheck('تفعيل Service Worker',{scope:ready.scope,active:ready.active?.scriptURL||null,state:ready.active?.state||'unknown'},ready.active?'ok':'fail');
-  log('SERVICE WORKER READY',{scope:ready.scope,active:ready.active?.scriptURL||null,state:ready.active?.state||'unknown'});
- }catch(e){setCheck('تسجيل/تفعيل Service Worker',errorText(e),'fail');log('SERVICE WORKER REGISTRATION FAILURE',errorText(e))}
+  const registration=await navigator.serviceWorker.getRegistration('/CoffeeAsl/');
+  const details=registration?{scope:registration.scope,active:registration.active?.scriptURL||null,waiting:registration.waiting?.scriptURL||null,installing:registration.installing?.scriptURL||null}:{status:'لا يوجد تسجيل سابق؛ سيترك الفحص OneSignal ينشئه'};
+  setCheck('تسجيل Service Worker قبل OneSignal',details,registration?'ok':'wait');
+  log('SERVICE WORKER PRE-INIT INSPECTION',details);
+ }catch(e){setCheck('فحص تسجيل Service Worker',errorText(e),'fail');log('SERVICE WORKER INSPECTION FAILURE',errorText(e))}
  // Load the SDK independently on this page and capture its deferred initialization result.
  window.ASLOneSignalDiag={loaded:false,callbackStarted:false,instance:null,error:null};
  window.OneSignalDeferred=window.OneSignalDeferred||[];
