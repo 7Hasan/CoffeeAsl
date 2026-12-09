@@ -38,9 +38,12 @@ function setCheck(name,value,state){report[name]=value;const el=document.createE
 function errorText(e){return e?.stack||e?.message||String(e)}
 window.addEventListener('error',e=>log('WINDOW ERROR',{message:e.message,source:e.filename,line:e.lineno,column:e.colno,error:errorText(e.error)}));
 window.addEventListener('unhandledrejection',e=>log('UNHANDLED REJECTION',errorText(e.reason)));
-const originalError=console.error.bind(console),originalWarn=console.warn.bind(console);
-console.error=(...args)=>{log('CONSOLE.ERROR',args.map(x=>typeof x==='string'?x:(x?.stack||x?.message||String(x))).join(' '));originalError(...args)};
-console.warn=(...args)=>{log('CONSOLE.WARN',args.map(x=>typeof x==='string'?x:(x?.message||String(x))).join(' '));originalWarn(...args)};
+function consoleValue(x){if(typeof x==='string')return x;if(x instanceof Error)return x.stack||x.message;try{return JSON.stringify(x)}catch(_){return String(x)}}
+['log','info','debug','warn','error'].forEach(method=>{const original=console[method]?.bind(console);if(!original)return;console[method]=(...args)=>{log('CONSOLE.'+method.toUpperCase(),args.map(consoleValue).join(' '));original(...args)};});
+function logOneSignalResources(){
+ const items=performance.getEntriesByType('resource').filter(e=>{try{return /onesignal/i.test(new URL(e.name).hostname+new URL(e.name).pathname)}catch(_){return false}}).map(e=>{const u=new URL(e.name);return {host:u.hostname,path:u.pathname,durationMs:Math.round(e.duration),transferSize:e.transferSize||null,decodedBodySize:e.decodedBodySize||null,initiatorType:e.initiatorType}});
+ log('ONESIGNAL RESOURCE TIMINGS',items);
+}
 function timeout(ms,label){return new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' ('+ms+'ms)')),ms))}
 async function run(){
  if(running)return;running=true;finished=false;$('run').disabled=true;$('run').textContent='جارٍ الفحص…';lines=[];report={};checksEl.innerHTML='';logEl.textContent='';log('START','ASL OneSignal diagnostics');
@@ -67,7 +70,7 @@ async function run(){
   const ours=regs.find(r=>r.scope===new URL('/CoffeeAsl/',location.origin).href);
   setCheck('عامل أصل /CoffeeAsl/',ours?{scope:ours.scope,active:ours.active?.scriptURL||null}:'غير مسجل',ours?.active?'ok':'fail');
  }catch(e){setCheck('فحص Service Worker',errorText(e),'fail');log('SERVICE WORKER ERROR',errorText(e))}
- for(const [name,url] of [['ملف العامل','/CoffeeAsl/sw.js'],['صفحة SDK OneSignal','https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js']]){
+ for(const [name,url] of [['ملف العامل','/CoffeeAsl/sw.js'],['مكتبة العامل المحلية','/CoffeeAsl/vendor/OneSignalSDK.sw.js']]){
   try{const response=await Promise.race([fetch(url,{method:'GET',cache:'no-store',mode:'cors'}),timeout(8000,'مهلة طلب '+name)]);setCheck(name,{status:response.status,ok:response.ok,type:response.type},response.ok?'ok':'fail');log('FETCH '+name,{status:response.status,ok:response.ok})}
   catch(e){setCheck(name,'تعذر fetch: '+(e.message||e),'fail');log('FETCH ERROR '+name,errorText(e))}
  }
@@ -142,6 +145,7 @@ async function run(){
   setCheck('تهيئة OneSignal',errorText(e),'fail');log('ONESIGNAL INITIALIZATION FAILURE',errorText(e));
  }
  try{const regs=await navigator.serviceWorker.getRegistrations();log('SERVICE WORKERS AFTER ONESIGNAL INIT',regs.map(r=>({scope:r.scope,active:r.active?.scriptURL||null,waiting:r.waiting?.scriptURL||null})))}catch(e){log('POST INIT SW ERROR',errorText(e))}
+ logOneSignalResources();
  finish();
 }
 function finish(){report.finishedAt=new Date().toISOString();report.events=lines.slice();log('FINISHED','انتهى الفحص');report.events=lines.slice();$('copy').disabled=false;$('run').disabled=false;$('run').textContent='إعادة الفحص';running=false}
