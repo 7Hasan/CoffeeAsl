@@ -1,6 +1,6 @@
-let aslOneSignalImport = { loaded: false, error: null };
+let aslOneSignalImport = { loaded: false, error: null, source: 'local' };
 try {
-  importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
+  importScripts('../../vendor/OneSignalSDK.sw.js');
   aslOneSignalImport.loaded = true;
 } catch (error) {
   aslOneSignalImport.error = error && (error.stack || error.message) || String(error);
