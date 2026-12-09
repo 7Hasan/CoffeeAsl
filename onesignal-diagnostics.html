@@ -36,6 +36,31 @@ let lines=[],report={},running=false,finished=false,watchdog=null;
 function log(label,detail){const line='['+new Date().toISOString()+'] '+label+(detail!==undefined?' — '+(typeof detail==='string'?detail:JSON.stringify(detail)):'' );lines.push(line);logEl.textContent=lines.join('\n');logEl.scrollTop=logEl.scrollHeight}
 function setCheck(name,value,state){report[name]=value;const el=document.createElement('div');el.className='item';const b=document.createElement('b');b.textContent=name;const v=document.createElement('span');v.className='value state '+(state||'');v.textContent=typeof value==='string'?value:JSON.stringify(value);el.append(b,v);const old=[...checksEl.children].find(x=>x.firstChild&&x.firstChild.textContent===name);if(old)old.replaceWith(el);else checksEl.append(el)}
 function errorText(e){return e?.stack||e?.message||String(e)}
+ // Observe OneSignal network traffic without recording tokens, payloads, or query strings.
+ (function(){
+  const originalFetch=window.fetch.bind(window);
+  window.fetch=async function(input,init){
+   let u;try{u=new URL(typeof input==='string'?input:input.url,location.href)}catch(_){}
+   const watch=!!u&&/onesignal\.com$/i.test(u.hostname);
+   const started=performance.now();
+   if(watch)log('NETWORK FETCH START',{host:u.hostname,path:u.pathname,method:init?.method||input?.method||'GET'});
+   try{const response=await originalFetch(input,init);if(watch)log('NETWORK FETCH RESPONSE',{host:u.hostname,path:u.pathname,status:response.status,ok:response.ok,type:response.type,durationMs:Math.round(performance.now()-started)});return response}
+   catch(e){if(watch)log('NETWORK FETCH ERROR',{host:u.hostname,path:u.pathname,error:errorText(e),durationMs:Math.round(performance.now()-started)});throw e}
+  };
+  const xo=XMLHttpRequest.prototype.open,xs=XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open=function(method,url,...rest){this.__aslNet={method,url:String(url),started:0};return xo.call(this,method,url,...rest)};
+  XMLHttpRequest.prototype.send=function(...args){
+   const x=this,n=x.__aslNet;let u;try{u=new URL(n.url,location.href)}catch(_){}
+   if(u&&/onesignal\.com$/i.test(u.hostname)){
+    n.started=performance.now();log('NETWORK XHR START',{host:u.hostname,path:u.pathname,method:n.method});
+    x.addEventListener('loadend',()=>log('NETWORK XHR END',{host:u.hostname,path:u.pathname,status:x.status,readyState:x.readyState,durationMs:Math.round(performance.now()-n.started)}),{once:true});
+    x.addEventListener('error',()=>log('NETWORK XHR ERROR',{host:u.hostname,path:u.pathname,durationMs:Math.round(performance.now()-n.started)}),{once:true});
+   }
+   return xs.apply(this,args);
+  };
+  window.addEventListener('online',()=>log('NETWORK ONLINE'));
+  window.addEventListener('offline',()=>log('NETWORK OFFLINE'));
+ })();
 window.addEventListener('error',e=>log('WINDOW ERROR',{message:e.message,source:e.filename,line:e.lineno,column:e.colno,error:errorText(e.error)}));
 window.addEventListener('unhandledrejection',e=>log('UNHANDLED REJECTION',errorText(e.reason)));
 function consoleValue(x){if(typeof x==='string')return x;if(x instanceof Error)return x.stack||x.message;try{return JSON.stringify(x)}catch(_){return String(x)}}
@@ -47,7 +72,7 @@ function logOneSignalResources(){
 function timeout(ms,label){return new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' ('+ms+'ms)')),ms))}
 async function run(){
  if(running)return;running=true;finished=false;$('run').disabled=true;$('run').textContent='جارٍ الفحص…';lines=[];report={};checksEl.innerHTML='';logEl.textContent='';log('START','ASL OneSignal diagnostics');
- watchdog=setTimeout(()=>{if(!finished){log('WATCHDOG','تجاوز الفحص الحد الزمني؛ تم إيقاف الانتظار وإتاحة التقرير.');try{logOneSignalResources()}catch(e){log('RESOURCE TIMING ERROR',errorText(e))}setCheck('النتيجة','توقف الفحص عند مهلة الأمان؛ راجع آخر حدث في السجل','fail');finish()}},50000);
+ watchdog=setTimeout(()=>{if(!finished){log('WATCHDOG','تجاوز الفحص الحد الزمني؛ تم إيقاف الانتظار وإتاحة التقرير.');try{logOneSignalResources()}catch(e){log('RESOURCE TIMING ERROR',errorText(e))}setCheck('النتيجة','توقف الفحص عند مهلة الأمان؛ راجع آخر حدث في السجل','fail');finish()}},85000);
  const support={
   url:location.href,origin:location.origin,secureContext:isSecureContext,online:navigator.onLine,
   userAgent:navigator.userAgent,language:navigator.language,platform:navigator.platform,
@@ -89,7 +114,7 @@ async function run(){
    const active=reg.active||reg.waiting||reg.installing;
    const state=active?.state||'unknown';
    let details={registered:true,state,scope:reg.scope};
-   if(probe.name.includes('OneSignal')&&active){
+   if(probe.name.includes('OneSignal (')&&active){
     details.importCheck=await Promise.race([new Promise((resolve,reject)=>{const channel=new MessageChannel();channel.port1.onmessage=e=>resolve(e.data);active.postMessage('asl-import-check',[channel.port2]);}),timeout(7000,'مهلة قراءة نتيجة استيراد OneSignal')]).catch(e=>({checkError:errorText(e)}));
    }
    setCheck(probe.name,details,state==='activated'&&(!details.importCheck||details.importCheck.loaded)?'ok':'wait');
@@ -135,7 +160,7 @@ async function run(){
  try{
   await Promise.race([
    new Promise((resolve,reject)=>{const t=setInterval(()=>{if(window.ASLOneSignalDiag.instance){clearInterval(t);resolve()}if(window.ASLOneSignalDiag.error){clearInterval(t);reject(window.ASLOneSignalDiag.error)}},200)}),
-   timeout(30000,'انتهت مهلة تهيئة OneSignal')
+   timeout(70000,'انتهت مهلة تهيئة OneSignal')
   ]);
   setCheck('بدء Callback','بدأ','ok');setCheck('تهيئة OneSignal','نجحت','ok');
   const ps=window.ASLOneSignalDiag.instance?.User?.PushSubscription;
