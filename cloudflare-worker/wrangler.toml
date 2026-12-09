@@ -1,0 +1,7 @@
+name = "asl-coffee-api"
+main = "src/index.js"
+compatibility_date = "2026-12-09"
+
+[vars]
+ALLOWED_ORIGIN = "https://7hasan.github.io"
+GOOGLE_SHEETS_SPREADSHEET_ID = "19CX0lS1xcfZUQWnkdyg3vkRYSoV-cpdOsc0_WoaLqGw"
