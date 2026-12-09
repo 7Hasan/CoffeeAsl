@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f2dfc0">
+<title>فحص خدمات الإشعارات | ASL Coffee</title>
+<style>
+:root{color-scheme:light;--ink:#30251c;--muted:#76695c;--line:#e8ddce;--paper:#fffdf9;--bg:#f5efe6;--accent:#795638;--good:#24734d;--bad:#a83232;--warn:#94651e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}.wrap{width:min(1100px,calc(100% - 26px));margin:26px auto 50px}.hero,.panel,.service{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 30px #3b29100b}.hero,.panel{padding:22px;margin-bottom:16px}.brand{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:bold}.hero h1{font-size:clamp(23px,4vw,32px);margin:7px 0}.hero p{margin:0;color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}button,.linkbtn{border:0;border-radius:11px;padding:11px 16px;font:inherit;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}.primary{background:#34271d;color:#fff}.secondary{background:#eee5d9;color:#34271d}button:disabled{opacity:.55;cursor:wait}.note{font-size:12px;color:var(--muted);margin:10px 0 0}.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:16px}.metric{border:1px solid var(--line);border-radius:12px;padding:10px}.metric b{display:block;font-size:22px}.metric span{font-size:12px;color:var(--muted)}h2{font-size:19px;margin:0 0 12px}.section-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.small{font-size:12px;color:var(--muted)}.services{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px}.service{padding:16px;min-width:0}.service h3{margin:0;font-size:17px}.service .tag{display:inline-block;background:#eee5d9;color:#5d442e;padding:2px 8px;border-radius:20px;font-size:11px;margin-bottom:7px}.service .free{font-weight:bold;color:var(--good);font-size:14px;margin:7px 0}.service p{font-size:13px;color:var(--muted);margin:5px 0}.service .links{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.linkbtn{font-size:12px;padding:8px 11px;background:#eee5d9;color:#34271d}.linkbtn.main{background:#34271d;color:white}.probe{margin-top:11px;border-top:1px solid var(--line);padding-top:10px}.probe-title{font-size:12px;font-weight:bold;margin-bottom:5px}.probe-result{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.ok{color:var(--good)!important}.fail{color:var(--bad)!important}.wait{color:var(--warn)!important}.bar{height:7px;background:#eee5d9;border-radius:20px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px;min-width:600px}td,th{padding:9px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}th{color:var(--muted);font-weight:bold}.log{background:#201c19;color:#f7eee3;border-radius:12px;padding:13px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:75px;max-height:350px;overflow:auto;direction:ltr;text-align:left;font:12px/1.6 Consolas,monospace}.pill{display:inline-block;border-radius:20px;padding:2px 8px;font-size:11px;background:#eee5d9}.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:20px}
+@media(max-width:650px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.hero,.panel{padding:16px}.services{grid-template-columns:1fr}.section-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="hero">
+<div class="brand">ASL COFFEE · NETWORK & FREE PLAN CHECK</div>
+<h1>فحص خدمات إشعارات الويب</h1>
+<p>صفحة مستقلة لمقارنة الخدمات المجانية وفحص إمكانية الوصول إلى مواقعها ونطاقاتها من هذا الجهاز. لا تغيّر إعدادات المتجر ولا تسجّل اشتراكًا ولا تطلب إذن الإشعارات.</p>
+<div class="actions">
+<button class="primary" id="run">ابدأ الفحص الشامل</button>
+<button class="secondary" id="copy" disabled>نسخ التقرير</button>
+<button class="secondary" id="clear">مسح النتائج</button>
+</div>
+<p class="note">افتح الصفحة من الجوال المطلوب اختباره. نفّذها مرة على Wi-Fi ومرة على بيانات الهاتف، ثم قارن النتائج. الفحص لا يرسل بيانات شخصية.</p>
+<div class="summary">
+<div class="metric"><b id="total">0</b><span>نطاقات تم فحصها</span></div>
+<div class="metric"><b id="reachable">0</b><span>اتصال تم بنجاح</span></div>
+<div class="metric"><b id="failed">0</b><span>اتصال تعذر</span></div>
+<div class="metric"><b id="pending">بانتظارك</b><span>حالة الفحص</span></div>
+</div>
+<div class="bar"><i id="progress"></i></div>
+</section>
+
+<section class="panel">
+<div class="section-head"><h2>حالة الجهاز والمتصفح</h2><span class="pill">لا يتطلب تفعيل الإشعارات</span></div>
+<div class="tablewrap"><table><thead><tr><th>الفحص</th><th>النتيجة</th><th>التفسير</th></tr></thead><tbody id="deviceRows"><tr><td colspan="3">اضغط ابدأ الفحص الشامل.</td></tr></tbody></table></div>
+</section>
+
+<section class="panel">
+<div class="section-head"><h2>الخدمات ذات الخطط المجانية</h2><span class="small">حدود الخطط حسب صفحات التسعير المنشورة وقت إعداد الصفحة</span></div>
+<div class="services">
+<article class="service" data-service="Webpushr">
+<span class="tag">مرشح قوي لخدمة Web Push</span><h3>Webpushr</h3>
+<div class="free">مجاني حتى 10,000 مشترك</div>
+<p>تذكر صفحة التسعير أن الخطة بلا مدة محددة ولا بطاقة، وتشمل الميزات وواجهات API والإرسال غير المحدود ضمن حد المشتركين.</p>
+<p><b>مناسب إذا:</b> نريد لوحة جاهزة وواجهة API مع مساحة مجانية كبيرة.</p>
+<div class="links"><a class="linkbtn main" href="https://www.webpushr.com" target="_blank" rel="noopener">الموقع</a><a class="linkbtn" href="https://www.webpushr.com/pricing" target="_blank" rel="noopener">الأسعار</a></div>
+<div class="probe"><div class="probe-title">اختبار الوصول</div><div class="probe-result" data-result>لم يُفحص بعد</div></div>
+</article>
+
+<article class="service" data-service="OneSignal">
+<span class="tag">منصتنا الحالية — نعيد اختبارها</span><h3>OneSignal</h3>
+<div class="free">مجاني — حتى 10,000 مشترك لكل إرسال Web Push</div>
+<p>الخطة المجانية تشمل Web Push وميزات حملات أساسية. يوجد حد منفصل قدره 1,000 مستخدم نشط شهريًا لقنوات Mobile Push وIn-App.</p>
+<p><b>مناسب إذا:</b> نجح اتصال الهاتف بواجهة التسجيل والـ API، وليس فقط تحميل المكتبة.</p>
+<div class="links"><a class="linkbtn main" href="https://onesignal.com" target="_blank" rel="noopener">الموقع</a><a class="linkbtn" href="https://onesignal.com/pricing" target="_blank" rel="noopener">الأسعار</a><a class="linkbtn" href="https://dashboard.onesignal.com" target="_blank" rel="noopener">لوحة التحكم</a></div>
+<div class="probe"><div class="probe-title">اختبار الوصول</div><div class="probe-result" data-result>لم يُفحص بعد</div></div>
+</article>
+
+<article class="service" data-service="SendPulse">
+<span class="tag">خطة مجانية كبيرة</span><h3>SendPulse</h3>
+<div class="free">مجاني حتى 10,000 مشترك</div>
+<p>إشعارات Web Push غير محدودة في Basic. API access والتقسيم المتقدم وإزالة العلامة التجارية ضمن Pro؛ لذلك يجب التأكد أن Basic تكفي لطريقة إدارتنا.</p>
+<p><b>مناسب إذا:</b> نريد لوحة إرسال جاهزة ولا نحتاج API ضمن الخطة المجانية.</p>
+<div class="links"><a class="linkbtn main" href="https://sendpulse.com" target="_blank" rel="noopener">الموقع</a><a class="linkbtn" href="https://sendpulse.com/pricing/webpush" target="_blank" rel="noopener">الأسعار</a><a class="linkbtn" href="https://login.sendpulse.com" target="_blank" rel="noopener">تسجيل الدخول</a></div>
+<div class="probe"><div class="probe-title">اختبار الوصول</div><div class="probe-result" data-result>لم يُفحص بعد</div></div>
+</article>
+
+<article class="service" data-service="PushAlert">
+<span class="tag">خطة مجانية مع API</span><h3>PushAlert</h3>
+<div class="free">مجاني حتى 3,000 مشترك</div>
+<p>الخطة المجانية تذكر إرسالًا غير محدود، ودعم الجوال وسطح المكتب وAPI وتقسيم الجمهور. بعض خصائص التجارة الإلكترونية والتحليلات المتقدمة مدفوعة.</p>
+<p><b>مناسب إذا:</b> حجم الجمهور صغير ونريد اختبار API مجانًا.</p>
+<div class="links"><a class="linkbtn main" href="https://pushalert.co" target="_blank" rel="noopener">الموقع</a><a class="linkbtn" href="https://pushalert.co/pricing" target="_blank" rel="noopener">الأسعار</a><a class="linkbtn" href="https://app.pushalert.co" target="_blank" rel="noopener">لوحة التحكم</a></div>
+<div class="probe"><div class="probe-title">اختبار الوصول</div><div class="probe-result" data-result>لم يُفحص بعد</div></div>
+</article>
+
+<article class="service" data-service="Pushwoosh">
+<span class="tag">مجاني حسب الاستخدام</span><h3>Pushwoosh</h3>
+<div class="free">مجاني حتى 1,000 MAU</div>
+<p>مجاني طالما المشروع ضمن 1,000 مستخدم نشط شهريًا. القياس هنا MAU وليس عدد المشتركين؛ يجب الانتباه لهذا الفرق.</p>
+<p><b>مناسب إذا:</b> نريد ميزات منصة تسويق متكاملة وحجم الاستخدام أقل من الحد.</p>
+<div class="links"><a class="linkbtn main" href="https://www.pushwoosh.com" target="_blank" rel="noopener">الموقع</a><a class="linkbtn" href="https://www.pushwoosh.com/pricing/" target="_blank" rel="noopener">الأسعار</a><a class="linkbtn" href="https://app.pushwoosh.com" target="_blank" rel="noopener">لوحة التحكم</a></div>
+<div class="probe"><div class="probe-title">اختبار الوصول</div><div class="probe-result" data-result>لم يُفحص بعد</div></div>
+</article>
+
+<article class="service" data-service="Firebase FCM">
+<span class="tag">مجاني للمطورين — بلا لوحة حملات جاهزة</span><h3>Firebase Cloud Messaging</h3>
+<div class="free">خدمة FCM بلا تكلفة</div>
+<p>نستخدمها كبنية إرسال، لكن سنبني تخزين المشتركين ولوحة الحملات والمنطق الإداري بأنفسنا. نجاح الموقع لا يثبت نجاح تسجيل الجهاز.</p>
+<p><b>مناسب إذا:</b> نريد تحكمًا كاملًا ونقبل تطوير النظام وصيانته.</p>
+<div class="links"><a class="linkbtn main" href="https://firebase.google.com" target="_blank" rel="noopener">الموقع</a><a class="linkbtn" href="https://firebase.google.com/docs/cloud-messaging" target="_blank" rel="noopener">التوثيق</a><a class="linkbtn" href="https://console.firebase.google.com" target="_blank" rel="noopener">لوحة التحكم</a></div>
+<div class="probe"><div class="probe-title">اختبار الوصول</div><div class="probe-result" data-result>لم يُفحص بعد</div></div>
+</article>
+
+<article class="service" data-service="PushEngage">
+<span class="tag">مجاني لكن الحد صغير</span><h3>PushEngage</h3>
+<div class="free">مجاني حتى 200 مشترك</div>
+<p>الخطة المجانية تتضمن موقعًا واحدًا و30 حملة مدى الحياة وسير عمل نشطًا واحدًا. الحد صغير مقارنة بالبدائل.</p>
+<p><b>مناسب إذا:</b> تجربة محدودة فقط، وليس خيارنا الأول للنمو.</p>
+<div class="links"><a class="linkbtn main" href="https://www.pushengage.com" target="_blank" rel="noopener">الموقع</a><a class="linkbtn" href="https://www.pushengage.com/pricing/" target="_blank" rel="noopener">الأسعار</a><a class="linkbtn" href="https://app.pushengage.com" target="_blank" rel="noopener">لوحة التحكم</a></div>
+<div class="probe"><div class="probe-title">اختبار الوصول</div><div class="probe-result" data-result>لم يُفحص بعد</div></div>
+</article>
+</div>
+<p class="note">الحدود مأخوذة من صفحات التسعير الرسمية المتاحة وقت إعداد هذه الصفحة، وقد تتغير. الخطة المجانية لا تعني بالضرورة أن كل ميزات API أو الأتمتة متاحة مجانًا.</p>
+</section>
+
+<section class="panel">
+<h2>نتائج فحص النطاقات والاتصال</h2>
+<p class="small">يفحص المتصفح الوصول إلى المواقع ونطاقات الخدمات عبر HTTPS. لا يرسل اشتراكًا ولا يختبر API محميًا بمفتاح. ظهور «تعذر الاتصال» قد ينتج عن DNS أو TLS أو حجب أو مشكلة شبكة؛ لا يثبت الحجب وحده.</p>
+<div class="tablewrap"><table><thead><tr><th>الخدمة</th><th>النطاق</th><th>النتيجة</th><th>المدة</th></tr></thead><tbody id="networkRows"><tr><td colspan="4">بانتظار الفحص.</td></tr></tbody></table></div>
+</section>
+
+<section class="panel">
+<div class="section-head"><h2>سجل الفحص</h2><span class="small">يمكن نسخه وإرساله للتحليل</span></div>
+<pre class="log" id="log">لم يبدأ الفحص بعد.</pre>
+<p class="note">لا تسجّل هذه الصفحة كلمات المرور أو مفاتيح API أو بيانات العملاء. اختبار Push الحقيقي يتطلب خطوة مستقلة وموافقة صريحة قبل إنشاء اشتراك على أي منصة.</p>
+</section>
+<div class="footer">ASL Coffee · Notification Network Check · Diagnostic only</div>
+</main>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const logEl=$('log'),networkRows=$('networkRows'),deviceRows=$('deviceRows');
+let events=[],rows=[],running=false;
+const targets=[
+['OneSignal','onesignal.com'],['OneSignal Dashboard','dashboard.onesignal.com'],['OneSignal CDN','cdn.onesignal.com'],['OneSignal API','api.onesignal.com'],
+['Firebase','firebase.google.com'],['Firebase Console','console.firebase.google.com'],['Firebase Installations','firebaseinstallations.googleapis.com'],['FCM Registrations','fcmregistrations.googleapis.com'],['FCM Send','fcm.googleapis.com'],
+['Webpushr','www.webpushr.com'],['Webpushr pricing','www.webpushr.com'],['SendPulse','sendpulse.com'],['SendPulse Login','login.sendpulse.com'],
+['PushAlert','pushalert.co'],['PushAlert Dashboard','app.pushalert.co'],['Pushwoosh','www.pushwoosh.com'],['Pushwoosh Dashboard','app.pushwoosh.com'],
+['PushEngage','www.pushengage.com'],['PushEngage Dashboard','app.pushengage.com'],
+['Cloudflare','www.cloudflare.com'],['Cloudflare Dashboard','dash.cloudflare.com'],['Cloudflare Workers','workers.dev'],
+['Google Apps Script','script.google.com'],['Google Sheets','sheets.google.com'],
+['Mozilla Push (Firefox)','push.services.mozilla.com']
+];
+function log(label,data){const s='['+new Date().toISOString()+'] '+label+(data!==undefined?' — '+(typeof data==='string'?data:JSON.stringify(data)):'' );events.push(s);logEl.textContent=events.join('\n');logEl.scrollTop=logEl.scrollHeight}
+function cell(text,cls){const td=document.createElement('td');td.textContent=text; if(cls)td.className=cls;return td}
+function renderRows(){networkRows.innerHTML='';rows.forEach(r=>{const tr=document.createElement('tr');tr.append(cell(r.label),cell(r.host),cell(r.status,r.cls),cell(r.ms==null?'—':r.ms+' ms'));networkRows.append(tr)})}
+function setDevice(items){deviceRows.innerHTML='';items.forEach(x=>{const tr=document.createElement('tr');tr.append(cell(x.name),cell(x.value,x.cls),cell(x.note));deviceRows.append(tr)})}
+function updateSummary(done){const ok=rows.filter(x=>x.cls==='ok').length,fail=rows.filter(x=>x.cls==='fail').length;$('total').textContent=rows.length;$('reachable').textContent=ok;$('failed').textContent=fail;$('pending').textContent=done?'انتهى':'جارٍ الفحص';$('progress').style.width=(rows.length/targets.length*100)+'%'}
+function timeoutFetch(url,ms){const c=new AbortController();const timer=setTimeout(()=>c.abort(),ms);return fetch(url,{method:'GET',mode:'no-cors',cache:'no-store',redirect:'follow',signal:c.signal}).finally(()=>clearTimeout(timer))}
+async function probe(item){const [label,host]=item;const start=performance.now();const url='https://'+host+'/';try{await timeoutFetch(url,9000);const ms=Math.round(performance.now()-start);const r={label,host,status:'اتصال ناجح (استجابة opaque)',ms,cls:'ok'};log('HOST REACHABLE',{host,ms,mode:'no-cors'});return r}catch(e){const ms=Math.round(performance.now()-start);const r={label,host,status:e.name==='AbortError'?'انتهت المهلة':'تعذر الاتصال: '+e.name,ms,cls:'fail'};log('HOST FAILED',{host,error:e.name,message:e.message,ms});return r}}
+async function pool(items,limit){let i=0;const workers=Array.from({length:limit},async()=>{while(i<items.length){const current=items[i++];const result=await probe(current);rows.push(result);renderRows();updateSummary(false)}});await Promise.all(workers)}
+async function run(){if(running)return;running=true;events=[];rows=[];logEl.textContent='';networkRows.innerHTML='';$('run').disabled=true;$('run').textContent='جارٍ الفحص…';$('copy').disabled=true;
+log('START',{url:location.href,userAgent:navigator.userAgent,online:navigator.onLine});
+const secure=window.isSecureContext,notif=('Notification'in window),sw=('serviceWorker'in navigator),push=('PushManager'in window);
+const dev=[
+{name:'HTTPS / Secure Context',value:secure?'متاح':'غير آمن',cls:secure?'ok':'fail',note:'الإشعارات تتطلب سياقًا آمنًا مثل HTTPS.'},
+{name:'اتصال الجهاز',value:navigator.onLine?'المتصفح يقول إنه متصل':'غير متصل',cls:navigator.onLine?'ok':'fail',note:'لا يثبت وحده إمكانية الوصول إلى كل نطاق.'},
+{name:'Notification API',value:notif?'مدعوم':'غير مدعوم',cls:notif?'ok':'fail',note:'واجهة طلب إذن الإشعارات.'},
+{name:'Service Worker',value:sw?'مدعوم':'غير مدعوم',cls:sw?'ok':'fail',note:'مطلوب لتشغيل Push على الويب.'},
+{name:'PushManager',value:push?'مدعوم':'غير مدعوم',cls:push?'ok':'fail',note:'واجهة اشتراك المتصفح في خدمة Push.'},
+{name:'إذن الإشعارات الحالي',value:notif?Notification.permission:'غير متاح',cls:notif&&Notification.permission!=='denied'?'ok':'wait',note:'لم نطلب الإذن ولم نغيّره.'},
+{name:'المتصفح',value:navigator.userAgent,cls:'',note:'معلومة تشخيصية.'},
+{name:'المنصة',value:navigator.platform||'غير محدد',cls:'',note:'معلومة تشخيصية.'}
+];setDevice(dev);dev.forEach(x=>log('DEVICE '+x.name,x.value));
+await pool(targets,4);renderRows();updateSummary(true);
+const summary={tested:rows.length,reachable:rows.filter(x=>x.cls==='ok').length,failed:rows.filter(x=>x.cls==='fail').length,device:dev,results:rows,events};
+log('SUMMARY',{tested:rows.length,reachable:rows.filter(x=>x.cls==='ok').length,failed:rows.filter(x=>x.cls==='fail').length});
+$('copy').disabled=false;$('run').disabled=false;$('run').textContent='إعادة الفحص';running=false;
+window.ASLNotificationNetworkReport=summary;
+}
+$('run').addEventListener('click',run);
+$('clear').addEventListener('click',()=>{events=[];rows=[];logEl.textContent='تم مسح النتائج.';networkRows.innerHTML='<tr><td colspan="4">بانتظار الفحص.</td></tr>';deviceRows.innerHTML='<tr><td colspan="3">اضغط ابدأ الفحص الشامل.</td></tr>';$('total').textContent='0';$('reachable').textContent='0';$('failed').textContent='0';$('pending').textContent='بانتظارك';$('progress').style.width='0%';$('copy').disabled=true});
+$('copy').addEventListener('click',async()=>{const payload=JSON.stringify(window.ASLNotificationNetworkReport||{events,results:rows},null,2);try{await navigator.clipboard.writeText(payload);$('copy').textContent='تم النسخ ✓';setTimeout(()=>$('copy').textContent='نسخ التقرير',1800)}catch(e){log('CLIPBOARD ERROR',e.message);alert('تعذر النسخ تلقائيًا. يمكنك تحديد سجل الفحص ونسخه يدويًا.')}});
+})();
+</script>
+</body>
+</html>
