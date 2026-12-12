@@ -48,3 +48,5 @@ Do not remove Apps Script or OneSignal yet. The current Apps Script project also
 ## Data access
 
 The current catalog route is read-only. Admin writes and order submission will be added only after the existing sheet headers, base Apps Script router, Drive storage behavior, and admin authentication model are verified.
+
+Cloudflare production branch deployment trigger
