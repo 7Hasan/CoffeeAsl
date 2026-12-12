@@ -1,4 +1,4 @@
-const ASL_CATALOG_URL='https://script.google.com/macros/s/AKfycbwzIZn9u6sKUJtSzni9fE5taY9nCOjn_v5GRA7usChrc6DEDvqBytTVRh6zp-3eO0bI/exec?action=publicCatalog';
+const ASL_CATALOG_URL='https://asl-coffee-api.ese37522.workers.dev/v1/catalog';
 const CART_KEY='asl_mvp_v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=(n,c)=>new Intl.NumberFormat('ar').format(Number(n)||0)+' '+(c==='YER'?'ر.ي':'ر.س');
