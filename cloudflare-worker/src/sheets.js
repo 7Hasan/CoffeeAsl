@@ -82,17 +82,19 @@ export function createGoogleSheetsRepository(env) {
 
   return {
     async getPublicCatalog() {
-      const [products, variants, images, origins] = await Promise.all([
+      const [products, variants, images, origins, categories] = await Promise.all([
         readTab("Products"),
         readTab("ProductVariants"),
         readTab("ProductImages"),
-        readTab("Origins")
+        readTab("Origins"),
+        readTab("Categories")
       ]);
       return {
         products: products.filter(row => String(row.status).toLowerCase() === "active"),
         variants: variants.filter(row => String(row.status).toLowerCase() === "active"),
         images: images.filter(row => String(row.status).toLowerCase() === "active"),
-        origins
+        origins,
+        categories
       };
     }
   };
