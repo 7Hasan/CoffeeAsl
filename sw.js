@@ -20,6 +20,38 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
+
+self.addEventListener("push", event => {
+  event.waitUntil((async () => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; }
+    catch { data = { body: event.data ? event.data.text() : "" }; }
+    await self.registration.showNotification(String(data.title || "أصل | ASL Coffee").slice(0, 80), {
+      body: String(data.body || "لدينا جديد من أصل.").slice(0, 180),
+      icon: "./asl-icon.svg",
+      badge: "./asl-icon.svg",
+      data: { url: data.url || "/CoffeeAsl/" },
+      tag: "asl-web-push"
+    });
+  })());
+});
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    let target = new URL(event.notification.data?.url || "/CoffeeAsl/", self.location.origin);
+    if (target.origin !== self.location.origin || !target.pathname.startsWith("/CoffeeAsl/")) target = new URL("/CoffeeAsl/", self.location.origin);
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (client.url.startsWith(self.location.origin + "/CoffeeAsl/") && "focus" in client) {
+        await client.focus();
+        if ("navigate" in client && client.url !== target.href) await client.navigate(target.href);
+        return;
+      }
+    }
+    await self.clients.openWindow(target.href);
+  })());
+});
+
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET") return;
