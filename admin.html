@@ -97,19 +97,24 @@
     <section id="discounts" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">INFLUENCER TRACKING</span><h2>أكواد المؤثرين</h2><p>استخدام الأكواد المرتبط بالطلبات المسجلة في هذا المتصفح.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>الكود</th><th>المؤثر</th><th>قيمة الخصم</th><th>مرات الاستخدام</th><th>الحالة</th></tr></thead><tbody id="discountsTable"></tbody></table></div></div></section>
     <section id="taste" class="tab-panel"><div class="section-intro"><div><span class="eyebrow">CUSTOMER TASTE INSIGHTS</span><h2>تحليل ذوق العملاء</h2><p>ملخص اختيارات اختبار الذوق المسجلة محليًا. هذه البيانات لا تزال تجريبية.</p></div></div><div class="metric-grid" id="tasteMetrics"></div><div class="analytics-grid"><article class="panel"><div class="panel-head"><div><span class="eyebrow">POPULAR ANSWERS</span><h3>الاختيارات الأكثر شيوعًا</h3></div></div><div id="tasteBreakdown" class="rank-list"></div></article><article class="panel"><div class="panel-head"><div><span class="eyebrow">RECENT QUIZZES</span><h3>آخر نتائج الاختبار</h3></div></div><div id="recentQuizzes" class="rank-list"></div></article></div></section>
     <section id="push" class="tab-panel">
-      <div class="section-intro"><div><span class="eyebrow">ONESIGNAL WEB PUSH</span><h2>إدارة إشعارات أصل</h2><p>مرحلة اختبار مغلقة: لا توجد حملات جماعية أو رسائل للعملاء حتى اعتماد الاختبار.</p></div></div>
-      <div class="metric-grid" id="pushMetrics"><article class="metric"><span>الاشتراكات المسجلة</span><strong>—</strong><small>جارٍ التحميل</small></article></div>
+      <div class="section-intro"><div><span class="eyebrow">WEB PUSH · PRIVATE TEST</span><h2>إدارة إشعارات أصل</h2><p>نظام Web Push الجديد مستقل عن OneSignal. هذه المرحلة للاختبار الفردي فقط ولا توجد حملات جماعية.</p></div></div>
       <div class="panel">
-        <div class="panel-head"><div><span class="eyebrow">DEVICE TEST</span><h3>إرسال إشعار إلى جهاز الاختبار</h3></div><button class="ghost-btn" id="refreshPushStatus" type="button">تحديث</button></div>
+        <div class="panel-head"><div><span class="eyebrow">SECURE ADMIN ACCESS</span><h3>مفتاح إدارة الإشعارات</h3></div></div>
+        <label>رمز الإدارة الخاص بـ Cloudflare Worker<input id="pushAdminToken" type="password" autocomplete="off" spellcheck="false" placeholder="أدخل PUSH_ADMIN_TOKEN"></label>
+        <p class="image-help">يُحفظ الرمز في جلسة هذا المتصفح فقط (sessionStorage)، ولا يُرسل إلى Google Sheets أو يُحفظ في ملفات الموقع. لا تضعه في محادثة أو مستودع GitHub.</p>
+      </div>
+      <div class="metric-grid" id="pushMetrics"><article class="metric"><span>إجمالي الأجهزة</span><strong>—</strong><small>أدخل رمز الإدارة ثم حدّث</small></article></div>
+      <div class="panel">
+        <div class="panel-head"><div><span class="eyebrow">DEVICE TEST</span><h3>إرسال إشعار إلى جهاز الاختبار المحدد</h3></div><button class="ghost-btn" id="refreshPushStatus" type="button">تحديث الأجهزة</button></div>
         <div class="admin-editor-grid">
-          <label>الجهاز المسجل<select id="pushTestSubscription"><option value="">لا توجد أجهزة بعد</option></select></label>
+          <label>الجهاز المسجل<select id="pushTestSubscription"><option value="">أدخل رمز الإدارة أولاً</option></select></label>
           <label>عنوان الإشعار<input id="pushTestTitle" maxlength="80" value="اختبار إشعارات أصل"></label>
           <label class="editor-wide">نص الإشعار<input id="pushTestMessage" maxlength="180" value="تم تفعيل إشعارات أصل بنجاح."></label>
         </div>
         <div class="editor-actions"><button class="primary-btn" id="sendPushTest" type="button">إرسال إشعار تجريبي للجهاز المحدد</button></div>
         <div id="pushAdminStatus" class="image-status" role="status" aria-live="polite"></div>
       </div>
-      <div class="panel"><div class="panel-head"><h3>الأجهزة المسجلة</h3></div><div class="table-wrap"><table><thead><tr><th>معرّف الاشتراك</th><th>الحالة</th><th>المصدر</th><th>آخر تحديث</th></tr></thead><tbody id="pushSubscriptionsTable"><tr><td colspan="4" class="empty">جارٍ تحميل البيانات…</td></tr></tbody></table></div></div>
+      <div class="panel"><div class="panel-head"><h3>الأجهزة المسجلة</h3></div><div class="table-wrap"><table><thead><tr><th>معرّف الاشتراك</th><th>الحالة</th><th>تاريخ التسجيل</th><th>آخر تحديث</th></tr></thead><tbody id="pushSubscriptionsTable"><tr><td colspan="4" class="empty">أدخل رمز الإدارة لعرض الأجهزة.</td></tr></tbody></table></div></div>
     </section>
     <footer>ASL COFFEE · لوحة الإدارة · تقارير الطلبات الفعلية</footer>
   </main>
