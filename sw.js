@@ -1,5 +1,5 @@
 importScripts("./vendor/OneSignalSDK.sw.js");
-const CACHE_NAME = "asl-coffee-shell-v12";
+const CACHE_NAME = "asl-coffee-shell-v13";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const APP_ASSETS = [
   "./admin.js",
   "./style.css",
   "./script.js",
+  "./push-client.js",
   "./manifest.webmanifest",
   "./asl-icon.svg",
   "./ASL_logo.png"
