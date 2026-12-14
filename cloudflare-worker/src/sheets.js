@@ -99,7 +99,7 @@ export function createGoogleSheetsRepository(env) {
         const exists = (metadata.sheets || []).some(sheet => sheet.properties?.title === PUSH_TAB);
         if (!exists) {
           try {
-            await sheetsRequest("/:batchUpdate", {
+            await sheetsRequest(":batchUpdate", {
               method: "POST",
               headers: { "content-type": "application/json" },
               body: JSON.stringify({ requests: [{ addSheet: { properties: { title: PUSH_TAB } } }] })
