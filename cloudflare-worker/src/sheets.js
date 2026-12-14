@@ -3,6 +3,11 @@ const SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets";
 const PUSH_TAB = "WebPushSubscriptions";
 const PUSH_HEADERS = ["id", "subscription_json", "status", "created_at", "updated_at", "user_agent"];
 
+// Reuse Google OAuth tokens across requests handled by the same warm Worker isolate.
+let sharedAccessToken = null;
+let sharedAccessTokenExpiresAt = 0;
+let sharedAccessTokenPromise = null;
+
 function base64url(input) {
   const bytes = input instanceof Uint8Array ? input : new TextEncoder().encode(input);
   let binary = "";
@@ -46,7 +51,10 @@ async function createAccessToken(serviceAccount) {
   if (!response.ok || !result.access_token) {
     throw new Error("Google service-account authentication failed: " + (result.error_description || result.error || response.status));
   }
-  return result.access_token;
+  return {
+    accessToken: result.access_token,
+    expiresIn: Number(result.expires_in || 3600)
+  };
 }
 
 function rowsToObjects(values = [], includeRowNumber = false) {
@@ -61,14 +69,22 @@ function rowsToObjects(values = [], includeRowNumber = false) {
 }
 
 export function createGoogleSheetsRepository(env) {
-  let tokenPromise;
   let pushTabPromise;
   async function accessToken() {
-    if (!tokenPromise) {
-      if (!env.GOOGLE_SERVICE_ACCOUNT_JSON) throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON secret is not configured.");
-      tokenPromise = createAccessToken(JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_JSON));
+    if (!env.GOOGLE_SERVICE_ACCOUNT_JSON) throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON secret is not configured.");
+    if (sharedAccessToken && sharedAccessTokenExpiresAt > Date.now() + 60000) {
+      return sharedAccessToken;
     }
-    return tokenPromise;
+    if (!sharedAccessTokenPromise) {
+      sharedAccessTokenPromise = createAccessToken(JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_JSON))
+        .then(result => {
+          sharedAccessToken = result.accessToken;
+          sharedAccessTokenExpiresAt = Date.now() + Math.max(60, result.expiresIn - 120) * 1000;
+          return sharedAccessToken;
+        })
+        .finally(() => { sharedAccessTokenPromise = null; });
+    }
+    return sharedAccessTokenPromise;
   }
 
   function spreadsheetId() {
