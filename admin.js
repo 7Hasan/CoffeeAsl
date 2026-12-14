@@ -732,53 +732,90 @@ if (imageSession()) {
 }
 
 
-// OneSignal device subscriptions and single-device test delivery.
+// Isolated Web Push administration. The admin token exists in sessionStorage only.
+const ASL_PUSH_API = "https://asl-coffee-api.ese37522.workers.dev";
+const ASL_PUSH_ADMIN_TOKEN_KEY = "asl_push_admin_token_v1";
 let aslPushSubscriptions = [];
+
+function pushAdminToken() {
+  const input = document.getElementById("pushAdminToken");
+  const token = (input?.value || sessionStorage.getItem(ASL_PUSH_ADMIN_TOKEN_KEY) || "").trim();
+  if (input && token) sessionStorage.setItem(ASL_PUSH_ADMIN_TOKEN_KEY, token);
+  return token;
+}
+
+async function pushAdminApi(path, options = {}) {
+  const token = pushAdminToken();
+  if (!token) throw new Error("أدخل رمز PUSH_ADMIN_TOKEN أولاً.");
+  const response = await fetch(ASL_PUSH_API + path, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      authorization: "Bearer " + token,
+      ...(options.body ? { "content-type": "application/json" } : {})
+    },
+    cache: "no-store"
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result?.ok) throw new Error(result?.error || ("تعذر تنفيذ الطلب (" + response.status + ")"));
+  return result;
+}
+
 async function loadAdminPushStatus() {
   if (!imageSession()) return;
-  const status = document.getElementById('pushAdminStatus');
-  if (status) status.textContent = 'جارٍ تحميل اشتراكات الإشعارات…';
+  const status = document.getElementById("pushAdminStatus");
+  if (status) { status.textContent = "جارٍ تحميل اشتراكات Web Push…"; status.dataset.type = "info"; }
   try {
-    const result = await imageApi({ action: 'imageAdminPushStatus', sessionToken: imageSession() });
+    const result = await pushAdminApi("/v1/push/admin/subscriptions");
     aslPushSubscriptions = result.subscriptions || [];
-    const active = aslPushSubscriptions.filter(x => x.status === 'active');
-    document.getElementById('pushMetrics').innerHTML = [
-      metric('إجمالي الأجهزة', result.total || 0, 'اشتراكات محفوظة في Google Sheets'),
-      metric('أجهزة نشطة', result.active || 0, 'صالحة للاختبار الفردي')
-    ].join('');
-    const select = document.getElementById('pushTestSubscription');
+    const active = aslPushSubscriptions.filter(item => item.status === "active");
+    document.getElementById("pushMetrics").innerHTML = [
+      metric("إجمالي الأجهزة", result.total || 0, "اشتراكات Web Push في Google Sheets"),
+      metric("أجهزة نشطة", result.active || 0, "متاحة للاختبار الفردي")
+    ].join("");
+    const select = document.getElementById("pushTestSubscription");
     select.innerHTML = active.length
-      ? active.map((x, i) => '<option value="' + esc(x.subscriptionId) + '">' + esc('جهاز ' + (i + 1) + ' · ' + x.subscriptionId.slice(0, 8)) + '</option>').join('')
+      ? active.map((item, index) => '<option value="' + esc(item.subscriptionId) + '">' + esc("جهاز " + (index + 1) + " · " + item.subscriptionId.slice(0, 8)) + "</option>").join("")
       : '<option value="">لا توجد أجهزة نشطة</option>';
-    document.getElementById('pushSubscriptionsTable').innerHTML = aslPushSubscriptions.length
-      ? aslPushSubscriptions.map(x => '<tr><td><code>' + esc(x.subscriptionId) + '</code></td><td><span class="tag ' + (x.status === 'active' ? 'good' : 'bad') + '">' + esc(x.status) + '</span></td><td>' + esc(x.source) + '</td><td>' + esc(x.updatedAt ? new Date(x.updatedAt).toLocaleString('ar') : '—') + '</td></tr>').join('')
+    document.getElementById("pushSubscriptionsTable").innerHTML = aslPushSubscriptions.length
+      ? aslPushSubscriptions.map(item => "<tr><td><code>" + esc(item.subscriptionId) + "</code></td><td><span class=\"tag " + (item.status === "active" ? "good" : "bad") + "\">" + esc(item.status) + "</span></td><td>" + esc(item.createdAt ? new Date(item.createdAt).toLocaleString("ar") : "—") + "</td><td>" + esc(item.updatedAt ? new Date(item.updatedAt).toLocaleString("ar") : "—") + "</td></tr>").join("")
       : '<tr><td colspan="4" class="empty">لم يتم تسجيل أي جهاز اختبار بعد.</td></tr>';
-    if (status) status.textContent = 'تم تحديث بيانات الاشتراكات.';
+    if (status) { status.textContent = "تم تحديث بيانات الأجهزة من Google Sheets."; status.dataset.type = "success"; }
   } catch (error) {
-    if (status) { status.textContent = 'تعذر تحميل الإشعارات: ' + error.message; status.dataset.type = 'error'; }
+    if (status) { status.textContent = "تعذر تحميل الإشعارات: " + error.message; status.dataset.type = "error"; }
   }
 }
-document.getElementById('refreshPushStatus')?.addEventListener('click', loadAdminPushStatus);
-document.getElementById('sendPushTest')?.addEventListener('click', async () => {
-  const button = document.getElementById('sendPushTest');
-  const status = document.getElementById('pushAdminStatus');
-  const subscriptionId = document.getElementById('pushTestSubscription').value;
-  if (!subscriptionId) { status.textContent = 'سجّل جهاز اختبار أولاً من رابط الاختبار.'; status.dataset.type = 'error'; return; }
+
+document.getElementById("pushAdminToken")?.addEventListener("change", event => {
+  const token = String(event.target.value || "").trim();
+  if (token) sessionStorage.setItem(ASL_PUSH_ADMIN_TOKEN_KEY, token);
+  else sessionStorage.removeItem(ASL_PUSH_ADMIN_TOKEN_KEY);
+});
+document.getElementById("refreshPushStatus")?.addEventListener("click", loadAdminPushStatus);
+document.getElementById("sendPushTest")?.addEventListener("click", async () => {
+  const button = document.getElementById("sendPushTest");
+  const status = document.getElementById("pushAdminStatus");
+  const subscriptionId = document.getElementById("pushTestSubscription").value;
+  if (!subscriptionId) { status.textContent = "اختر جهازًا نشطًا أولاً."; status.dataset.type = "error"; return; }
   button.disabled = true;
-  status.textContent = 'جارٍ إرسال إشعار إلى الجهاز المحدد فقط…';
-  status.dataset.type = 'info';
+  status.textContent = "جارٍ إرسال إشعار إلى الجهاز المحدد فقط…";
+  status.dataset.type = "info";
   try {
-    const result = await imageApi({
-      action: 'imageAdminPushSendTest',
-      sessionToken: imageSession(),
-      subscriptionId,
-      title: document.getElementById('pushTestTitle').value,
-      message: document.getElementById('pushTestMessage').value
+    await pushAdminApi("/v1/push/admin/send-test", {
+      method: "POST",
+      body: JSON.stringify({
+        subscriptionId,
+        title: document.getElementById("pushTestTitle").value,
+        body: document.getElementById("pushTestMessage").value
+      })
     });
-    status.textContent = 'تم قبول الإرسال من OneSignal. عدد المستلمين المبلّغ عنه: ' + (result.recipients ?? 'غير متاح') + ' · معرّف الرسالة: ' + (result.notificationId || '—');
-    status.dataset.type = 'success';
+    status.textContent = "تم إرسال الإشعار التجريبي إلى الجهاز المحدد.";
+    status.dataset.type = "success";
   } catch (error) {
-    status.textContent = 'فشل إرسال الاختبار: ' + error.message;
-    status.dataset.type = 'error';
+    status.textContent = "فشل إرسال الاختبار: " + error.message;
+    status.dataset.type = "error";
   } finally { button.disabled = false; }
 });
+
+const pushTokenInput = document.getElementById("pushAdminToken");
+if (pushTokenInput) pushTokenInput.value = sessionStorage.getItem(ASL_PUSH_ADMIN_TOKEN_KEY) || "";
