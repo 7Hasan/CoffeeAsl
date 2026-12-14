@@ -26,7 +26,7 @@ async function sha256(value) {
 
 async function authorized(request, env) {
   const expected = String(env.PUSH_ADMIN_TOKEN || "").trim();
-  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!expected || !supplied) return false;
   const [a, b] = await Promise.all([sha256(expected), sha256(supplied)]);
   let mismatch = 0;
