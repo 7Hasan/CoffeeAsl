@@ -112,6 +112,8 @@ export default {
 
     if (request.method === "POST" && url.pathname === "/v1/push/subscribe") {
       try {
+        const contentLength = Number(request.headers.get("content-length") || 0);
+        if (contentLength > 12000) return json({ ok: false, error: "حجم بيانات الاشتراك أكبر من المسموح." }, 413, origin || "*");
         const body = await request.json();
         const subscription = body?.subscription || body;
         if (!validSubscription(subscription)) {
