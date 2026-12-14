@@ -1,5 +1,7 @@
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets";
+const PUSH_TAB = "WebPushSubscriptions";
+const PUSH_HEADERS = ["id", "subscription_json", "status", "created_at", "updated_at", "user_agent"];
 
 function base64url(input) {
   const bytes = input instanceof Uint8Array ? input : new TextEncoder().encode(input);
@@ -27,11 +29,8 @@ async function createAccessToken(serviceAccount) {
   }));
   const unsigned = header + "." + claims;
   const key = await crypto.subtle.importKey(
-    "pkcs8",
-    pemToBytes(serviceAccount.private_key),
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"]
+    "pkcs8", pemToBytes(serviceAccount.private_key),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]
   );
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
   const assertion = unsigned + "." + base64url(new Uint8Array(signature));
@@ -54,11 +53,15 @@ function rowsToObjects(values = []) {
   if (!values.length) return [];
   const headers = values[0].map(value => String(value ?? "").trim());
   return values.slice(1).filter(row => row.some(value => value !== "" && value !== null && value !== undefined))
-    .map(row => Object.fromEntries(headers.map((header, index) => [header, row[index] ?? ""])));
+    .map((row, index) => ({
+      ...Object.fromEntries(headers.map((header, column) => [header, row[column] ?? ""])),
+      _rowNumber: index + 2
+    }));
 }
 
 export function createGoogleSheetsRepository(env) {
   let tokenPromise;
+  let pushTabPromise;
   async function accessToken() {
     if (!tokenPromise) {
       if (!env.GOOGLE_SERVICE_ACCOUNT_JSON) throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON secret is not configured.");
@@ -67,17 +70,107 @@ export function createGoogleSheetsRepository(env) {
     return tokenPromise;
   }
 
-  async function readTab(tabName) {
+  function spreadsheetId() {
+    if (!env.GOOGLE_SHEETS_SPREADSHEET_ID) throw new Error("GOOGLE_SHEETS_SPREADSHEET_ID is not configured.");
+    return env.GOOGLE_SHEETS_SPREADSHEET_ID;
+  }
+
+  async function sheetsRequest(path, options = {}) {
     const token = await accessToken();
-    const spreadsheetId = env.GOOGLE_SHEETS_SPREADSHEET_ID;
-    if (!spreadsheetId) throw new Error("GOOGLE_SHEETS_SPREADSHEET_ID is not configured.");
-    const range = encodeURIComponent(tabName + "!A:ZZ");
-    const response = await fetch(`${SHEETS_API}/${spreadsheetId}/values/${range}`, {
-      headers: { authorization: "Bearer " + token }
+    const response = await fetch(`${SHEETS_API}/${spreadsheetId()}${path}`, {
+      ...options,
+      headers: { authorization: "Bearer " + token, ...(options.headers || {}) }
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error("Google Sheets read failed for " + tabName + ": " + (result.error?.message || response.status));
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error("Google Sheets request failed: " + (result.error?.message || response.status));
+    return result;
+  }
+
+  async function readTab(tabName) {
+    const range = encodeURIComponent(tabName + "!A:ZZ");
+    const result = await sheetsRequest(`/values/${range}`);
     return rowsToObjects(result.values || []);
+  }
+
+  async function ensurePushTab() {
+    if (!pushTabPromise) {
+      pushTabPromise = (async () => {
+        const metadata = await sheetsRequest("?fields=sheets.properties");
+        const exists = (metadata.sheets || []).some(sheet => sheet.properties?.title === PUSH_TAB);
+        if (!exists) {
+          try {
+            await sheetsRequest("/:batchUpdate", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ requests: [{ addSheet: { properties: { title: PUSH_TAB } } }] })
+            });
+          } catch (error) {
+            // Another concurrent request may have created the tab.
+            const refreshed = await sheetsRequest("?fields=sheets.properties");
+            if (!(refreshed.sheets || []).some(sheet => sheet.properties?.title === PUSH_TAB)) throw error;
+          }
+        }
+        const headerRange = encodeURIComponent(PUSH_TAB + "!A1:F1");
+        const existing = await sheetsRequest(`/values/${headerRange}`);
+        const firstRow = existing.values?.[0] || [];
+        if (!PUSH_HEADERS.every((header, index) => firstRow[index] === header)) {
+          await sheetsRequest(`/values/${headerRange}?valueInputOption=RAW`, {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ values: [PUSH_HEADERS] })
+          });
+        }
+      })().catch(error => {
+        pushTabPromise = null;
+        throw error;
+      });
+    }
+    await pushTabPromise;
+  }
+
+  async function getPushRows() {
+    await ensurePushTab();
+    return readTab(PUSH_TAB);
+  }
+
+  async function savePushSubscription(id, subscription, userAgent) {
+    const rows = await getPushRows();
+    const existing = rows.find(row => row.id === id);
+    const now = new Date().toISOString();
+    const values = [[
+      id,
+      JSON.stringify(subscription),
+      "active",
+      existing?.created_at || now,
+      now,
+      String(userAgent || "").slice(0, 300)
+    ]];
+    if (existing) {
+      const range = encodeURIComponent(`${PUSH_TAB}!A${existing._rowNumber}:F${existing._rowNumber}`);
+      await sheetsRequest(`/values/${range}?valueInputOption=RAW`, {
+        method: "PUT", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ values })
+      });
+    } else {
+      const range = encodeURIComponent(PUSH_TAB + "!A:F");
+      await sheetsRequest(`/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ values })
+      });
+    }
+    return { id, status: "active", created_at: existing?.created_at || now, updated_at: now };
+  }
+
+  async function updatePushStatus(id, status) {
+    const rows = await getPushRows();
+    const existing = rows.find(row => row.id === id);
+    if (!existing) return false;
+    const range = encodeURIComponent(`${PUSH_TAB}!C${existing._rowNumber}:E${existing._rowNumber}`);
+    await sheetsRequest(`/values/${range}?valueInputOption=RAW`, {
+      method: "PUT", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ values: [[status, existing.created_at, new Date().toISOString()]] })
+    });
+    return true;
   }
 
   return {
@@ -96,6 +189,9 @@ export function createGoogleSheetsRepository(env) {
         origins,
         categories
       };
-    }
+    },
+    getPushRows,
+    savePushSubscription,
+    updatePushStatus
   };
 }
