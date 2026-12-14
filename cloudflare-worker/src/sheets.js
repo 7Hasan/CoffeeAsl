@@ -49,14 +49,15 @@ async function createAccessToken(serviceAccount) {
   return result.access_token;
 }
 
-function rowsToObjects(values = []) {
+function rowsToObjects(values = [], includeRowNumber = false) {
   if (!values.length) return [];
   const headers = values[0].map(value => String(value ?? "").trim());
-  return values.slice(1).filter(row => row.some(value => value !== "" && value !== null && value !== undefined))
-    .map((row, index) => ({
-      ...Object.fromEntries(headers.map((header, column) => [header, row[column] ?? ""])),
-      _rowNumber: index + 2
-    }));
+  return values.slice(1).map((row, index) => {
+    if (!row.some(value => value !== "" && value !== null && value !== undefined)) return null;
+    const item = Object.fromEntries(headers.map((header, column) => [header, row[column] ?? ""]));
+    if (includeRowNumber) item._rowNumber = index + 2;
+    return item;
+  }).filter(Boolean);
 }
 
 export function createGoogleSheetsRepository(env) {
@@ -86,10 +87,10 @@ export function createGoogleSheetsRepository(env) {
     return result;
   }
 
-  async function readTab(tabName) {
+  async function readTab(tabName, includeRowNumber = false) {
     const range = encodeURIComponent(tabName + "!A:ZZ");
     const result = await sheetsRequest(`/values/${range}`);
-    return rowsToObjects(result.values || []);
+    return rowsToObjects(result.values || [], includeRowNumber);
   }
 
   async function ensurePushTab() {
@@ -130,7 +131,7 @@ export function createGoogleSheetsRepository(env) {
 
   async function getPushRows() {
     await ensurePushTab();
-    return readTab(PUSH_TAB);
+    return readTab(PUSH_TAB, true);
   }
 
   async function savePushSubscription(id, subscription, userAgent) {
