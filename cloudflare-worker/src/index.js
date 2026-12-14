@@ -1,11 +1,11 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { createGoogleSheetsRepository } from "./sheets.js";
 
-const json = (data, status = 200, origin = "*") => new Response(JSON.stringify(data), {
+const json = (data, status = 200, origin = "*", cacheControl = "no-store") => new Response(JSON.stringify(data), {
   status,
   headers: {
     "content-type": "application/json; charset=utf-8",
-    "cache-control": "no-store",
+    "cache-control": cacheControl,
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET,POST,OPTIONS",
     "access-control-allow-headers": "content-type,authorization",
@@ -88,7 +88,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/v1/catalog") {
       try {
         const data = await repository().getPublicCatalog();
-        return json({ ok: true, data }, 200, origin || "*");
+        return json({ ok: true, data }, 200, origin || "*", "public, max-age=0, s-maxage=180");
       } catch (error) {
         console.error("Catalog request failed", error);
         return json({ ok: false, error: "تعذر تحميل كتالوج المنتجات حاليًا." }, 502, origin || "*");
@@ -98,7 +98,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/api" && url.searchParams.get("action") === "publicCatalog") {
       try {
         const data = await repository().getPublicCatalog();
-        return json({ ok: true, data }, 200, origin || "*");
+        return json({ ok: true, data }, 200, origin || "*", "public, max-age=0, s-maxage=180");
       } catch (error) {
         console.error("Catalog request failed", error);
         return json({ ok: false, error: "تعذر تحميل كتالوج المنتجات حاليًا." }, 502, origin || "*");
