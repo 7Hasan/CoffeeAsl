@@ -57,11 +57,41 @@ async function processCampaignBatch(campaignId, env, repository) {
     repository.getPushCampaignRecipients(campaignId),
     repository.getPushRows()
   ]);
+  // Recover abandoned in-flight rows without resending them. This favors avoiding
+  // duplicate customer notifications over silently retrying an uncertain delivery.
+  const staleBefore = Date.now() - 10 * 60 * 1000;
+  const staleProcessing = recipients.filter(item =>
+    item.status === "processing" &&
+    item.attempted_at &&
+    Date.parse(item.attempted_at) <= staleBefore
+  );
+  if (staleProcessing.length) {
+    await repository.updatePushCampaignRecipients(campaignId, staleProcessing.map(item => ({
+      subscriptionId: item.subscription_id,
+      status: "failed",
+      httpStatus: "",
+      error: "انقطعت عملية الإرسال قبل تأكيد النتيجة؛ لم تتم إعادة المحاولة تلقائيًا لتجنب تكرار الإشعار.",
+      attemptedAt: item.attempted_at
+    })));
+  }
+
   const pending = recipients.filter(item => item.status === "queued").slice(0, BATCH_SIZE);
   const subscriptionById = new Map(subscriptions.map(item => [item.id, item]));
+  const claimedAt = new Date().toISOString();
+
+  // Persist the in-flight state before contacting push providers.
+  if (pending.length) {
+    await repository.updatePushCampaignRecipients(campaignId, pending.map(item => ({
+      subscriptionId: item.subscription_id,
+      status: "processing",
+      httpStatus: "",
+      error: "",
+      attemptedAt: claimedAt
+    })));
+  }
 
   const updates = await Promise.all(pending.map(async recipient => {
-    const attemptedAt = new Date().toISOString();
+    const attemptedAt = claimedAt;
     const stored = subscriptionById.get(recipient.subscription_id);
     if (!stored || stored.status !== "active") {
       return {
@@ -225,7 +255,20 @@ export async function handlePushCampaignAdminRequest(request, env, repository, u
   return null;
 }
 
+let scheduledRunnerPromise = null;
+
 export async function runDuePushCampaigns(env) {
+  // Avoid overlapping scheduled batches inside the same warm Worker isolate.
+  if (scheduledRunnerPromise) return scheduledRunnerPromise;
+  scheduledRunnerPromise = runDuePushCampaignsOnce(env);
+  try {
+    return await scheduledRunnerPromise;
+  } finally {
+    scheduledRunnerPromise = null;
+  }
+}
+
+async function runDuePushCampaignsOnce(env) {
   const repository = createCampaignRepository(env);
   const campaigns = await repository.getPushCampaigns();
   const now = Date.now();
