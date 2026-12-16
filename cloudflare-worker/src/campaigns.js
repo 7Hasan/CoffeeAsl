@@ -201,7 +201,24 @@ export async function handlePushCampaignAdminRequest(request, env, repository, u
     }
 
     const active = (await repository.getPushRows()).filter(item => item.status === "active");
-    if (!active.length) {
+    const audience = body?.audience === "selected" ? "selected" : "all";
+    let recipients = active;
+    if (audience === "selected") {
+      const requestedIds = Array.isArray(body?.recipientIds)
+        ? [...new Set(body.recipientIds.map(value => String(value || "").trim()).filter(Boolean))]
+        : [];
+      if (!requestedIds.length || requestedIds.length > 5000 ||
+          requestedIds.some(id => !/^[a-f0-9]{64}$/i.test(id))) {
+        return campaignJson({ ok: false, error: "قائمة الأجهزة المحددة غير صالحة أو فارغة." }, 400, origin);
+      }
+      const activeById = new Map(active.map(item => [item.id, item]));
+      const missing = requestedIds.filter(id => !activeById.has(id));
+      if (missing.length) {
+        return campaignJson({ ok: false, error: "تغيرت حالة بعض الأجهزة المحددة. حدّث القائمة ثم أعد المحاولة." }, 409, origin);
+      }
+      recipients = requestedIds.map(id => activeById.get(id));
+    }
+    if (!recipients.length) {
       return campaignJson({ ok: false, error: "لا توجد أجهزة نشطة لاستقبال الحملة." }, 409, origin);
     }
 
@@ -215,7 +232,7 @@ export async function handlePushCampaignAdminRequest(request, env, repository, u
       scheduled_at: requestedTime.toISOString(),
       created_at: now,
       updated_at: now,
-      total: active.length,
+      total: recipients.length,
       sent: 0,
       failed: 0,
       processed: 0,
@@ -223,7 +240,7 @@ export async function handlePushCampaignAdminRequest(request, env, repository, u
       completed_at: "",
       error: ""
     };
-    await repository.createPushCampaign(campaign, active.map(item => item.id));
+    await repository.createPushCampaign(campaign, recipients.map(item => item.id));
     return campaignJson({
       ok: true,
       campaign,
