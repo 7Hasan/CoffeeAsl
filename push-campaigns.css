@@ -18,3 +18,5 @@
 .push-device-option input{width:16px;height:16px;accent-color:#43260F;flex:0 0 auto}
 .push-device-option span{display:grid;gap:3px;min-width:0}
 .push-device-option small{color:var(--muted);font-size:9px;overflow-wrap:anywhere}
+
+#pushSelectedDevices[hidden]{display:none!important}
