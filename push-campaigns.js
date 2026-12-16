@@ -65,6 +65,64 @@
     }).join("");
   }
 
+  let activeDevices = [];
+  function selectedDeviceIds() {
+    return [...document.querySelectorAll("#pushCampaignDeviceList [data-campaign-device]:checked")]
+      .map(input => input.value);
+  }
+  function updateSelectedCount() {
+    const count = selectedDeviceIds().length;
+    const node = $("selectedCampaignDeviceCount");
+    if (node) node.textContent = count ? "تم اختيار " + count + " جهاز" : "لم يتم اختيار أجهزة";
+  }
+  function renderCampaignDevices() {
+    const root = $("pushCampaignDeviceList");
+    if (!root) return;
+    root.innerHTML = activeDevices.length ? activeDevices.map((device, index) =>
+      '<label class="push-device-option"><input type="checkbox" data-campaign-device value="' + esc(device.subscriptionId) + '">' +
+      '<span><strong>جهاز ' + (index + 1) + '</strong><small>' + esc(device.subscriptionId.slice(0, 12)) +
+      ' · آخر تحديث: ' + esc(dateLabel(device.updatedAt)) + '</small></span></label>'
+    ).join("") : '<div class="empty">لا توجد أجهزة نشطة.</div>';
+    updateSelectedCount();
+  }
+  async function loadCampaignDevices() {
+    const root = $("pushCampaignDeviceList");
+    if (root) root.innerHTML = '<div class="empty">جارٍ تحميل الأجهزة…</div>';
+    try {
+      const result = await request("/v1/push/admin/subscriptions");
+      activeDevices = (result.subscriptions || []).filter(item => item.status === "active");
+      renderCampaignDevices();
+    } catch (error) {
+      if (root) root.innerHTML = '<div class="empty">تعذر تحميل الأجهزة: ' + esc(error.message) + '</div>';
+      throw error;
+    }
+  }
+  const audienceSelect = $("pushCampaignAudience");
+  audienceSelect?.addEventListener("change", async () => {
+    const selected = audienceSelect.value === "selected";
+    $("pushSelectedDevices").hidden = !selected;
+    $("pushAudienceNote").innerHTML = selected
+      ? "<strong>الجمهور:</strong> الأجهزة التي تحددها يدويًا فقط."
+      : "<strong>الجمهور:</strong> جميع الأجهزة النشطة المسجلة وقت إنشاء الحملة.";
+    if (selected && !activeDevices.length) {
+      try { await loadCampaignDevices(); }
+      catch (error) { setStatus("تعذر تحميل قائمة الأجهزة: " + error.message, "error"); }
+    }
+  });
+  $("refreshCampaignDevices")?.addEventListener("click", async () => {
+    try { await loadCampaignDevices(); setStatus("تم تحديث قائمة الأجهزة النشطة.", "success"); }
+    catch (error) { setStatus("تعذر تحديث الأجهزة: " + error.message, "error"); }
+  });
+  $("selectAllCampaignDevices")?.addEventListener("click", () => {
+    document.querySelectorAll("#pushCampaignDeviceList [data-campaign-device]").forEach(input => { input.checked = true; });
+    updateSelectedCount();
+  });
+  $("clearCampaignDevices")?.addEventListener("click", () => {
+    document.querySelectorAll("#pushCampaignDeviceList [data-campaign-device]").forEach(input => { input.checked = false; });
+    updateSelectedCount();
+  });
+  $("pushCampaignDeviceList")?.addEventListener("change", updateSelectedCount);
+
   async function loadCampaigns() {
     try {
       const result = await request("/v1/push/admin/campaigns");
@@ -83,6 +141,12 @@
     const body = $("pushCampaignBody").value.trim();
     const url = $("pushCampaignUrl").value.trim();
     const localSchedule = $("pushCampaignSchedule").value;
+    const audience = $("pushCampaignAudience").value;
+    const recipientIds = audience === "selected" ? selectedDeviceIds() : [];
+    if (audience === "selected" && !recipientIds.length) {
+      setStatus("اختر جهازًا واحدًا على الأقل، أو غيّر الجمهور إلى جميع الأجهزة.", "error");
+      return;
+    }
     let scheduledAt = null;
 
     if (localSchedule) {
@@ -94,9 +158,10 @@
       scheduledAt = date.toISOString();
     }
 
+    const audienceLabel = audience === "selected" ? recipientIds.length + " جهاز محدد" : "جميع الأجهزة النشطة";
     const confirmation = scheduledAt
-      ? "تأكيد جدولة الحملة إلى جميع الأجهزة النشطة في الموعد المحدد؟"
-      : "تأكيد إنشاء حملة وإرسالها إلى جميع الأجهزة النشطة خلال دقيقة تقريبًا؟";
+      ? "تأكيد جدولة الرسالة إلى " + audienceLabel + " في الموعد المحدد؟"
+      : "تأكيد إرسال الرسالة إلى " + audienceLabel + " خلال دقيقة تقريبًا؟";
     if (!window.confirm(confirmation)) return;
 
     button.disabled = true;
@@ -104,7 +169,7 @@
     try {
       const result = await request("/v1/push/admin/campaigns", {
         method: "POST",
-        body: JSON.stringify({ title, body, url, scheduledAt })
+        body: JSON.stringify({ title, body, url, scheduledAt, audience, recipientIds })
       });
       setStatus(result.message || "تم حفظ الحملة.", "success");
       $("pushCampaignForm").reset();
