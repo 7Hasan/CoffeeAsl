@@ -22,7 +22,7 @@ function notificationUrl(value, env) {
     const target = new URL(value || "/CoffeeAsl/", base);
     const allowed = new URL(base);
     if (target.origin !== allowed.origin || !target.pathname.startsWith("/CoffeeAsl/")) {
-      return base.replace(/\\/$/, "") + "/CoffeeAsl/";
+      return (base.endsWith("/") ? base.slice(0, -1) : base) + "/CoffeeAsl/";
     }
     return target.href;
   } catch {
@@ -203,9 +203,13 @@ export async function handlePushCampaignAdminRequest(request, env, repository, u
     }, 201, origin);
   }
 
-  const cancelMatch = url.pathname.match(/^\\/v1\\/push\\/admin\\/campaigns\\/([a-f0-9-]+)\\/cancel$/i);
-  if (request.method === "POST" && cancelMatch) {
-    const campaignId = cancelMatch[1];
+  const cancelPrefix = "/v1/push/admin/campaigns/";
+  const cancelSuffix = "/cancel";
+  const cancelPath = url.pathname;
+  const campaignId = cancelPath.startsWith(cancelPrefix) && cancelPath.endsWith(cancelSuffix)
+    ? cancelPath.slice(cancelPrefix.length, -cancelSuffix.length)
+    : "";
+  if (request.method === "POST" && /^[a-f0-9-]+$/i.test(campaignId)) {
     const campaign = (await repository.getPushCampaigns()).find(item => item.id === campaignId);
     if (!campaign) return campaignJson({ ok: false, error: "الحملة غير موجودة." }, 404, origin);
     if (campaign.status !== "queued") {
