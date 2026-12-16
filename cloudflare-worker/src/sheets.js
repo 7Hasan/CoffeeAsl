@@ -190,6 +190,116 @@ export function createGoogleSheetsRepository(env) {
     return true;
   }
 
+
+  const CAMPAIGNS_TAB = "WebPushCampaigns";
+  const RECIPIENTS_TAB = "WebPushCampaignRecipients";
+  const CAMPAIGN_HEADERS = ["id", "title", "body", "url", "status", "scheduled_at", "created_at", "updated_at", "total", "sent", "failed", "processed", "started_at", "completed_at", "error"];
+  const RECIPIENT_HEADERS = ["campaign_id", "subscription_id", "status", "http_status", "error", "attempted_at"];
+
+  function columnName(number) {
+    let result = "";
+    while (number > 0) {
+      const remainder = (number - 1) % 26;
+      result = String.fromCharCode(65 + remainder) + result;
+      number = Math.floor((number - 1) / 26);
+    }
+    return result;
+  }
+
+  async function ensureManagedTab(tabName, headers) {
+    const metadata = await sheetsRequest("?fields=sheets.properties");
+    const exists = (metadata.sheets || []).some(sheet => sheet.properties?.title === tabName);
+    if (!exists) {
+      await sheetsRequest(":batchUpdate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ requests: [{ addSheet: { properties: { title: tabName } } }] })
+      });
+    }
+    const lastColumn = columnName(headers.length);
+    const range = encodeURIComponent(tabName + "!A1:" + lastColumn + "1");
+    const existing = await sheetsRequest("/values/" + range);
+    const firstRow = existing.values?.[0] || [];
+    if (!firstRow.length) {
+      await sheetsRequest("/values/" + range + "?valueInputOption=RAW", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ values: [headers] })
+      });
+    } else if (!headers.every((header, index) => firstRow[index] === header)) {
+      throw new Error("Unexpected column layout in " + tabName + "; no data was changed.");
+    }
+  }
+
+  async function appendRows(tabName, headers, rows) {
+    if (!rows.length) return;
+    const lastColumn = columnName(headers.length);
+    const range = encodeURIComponent(tabName + "!A:" + lastColumn);
+    await sheetsRequest("/values/" + range + ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ values: rows })
+    });
+  }
+
+  async function getPushCampaigns() {
+    await ensureManagedTab(CAMPAIGNS_TAB, CAMPAIGN_HEADERS);
+    return readTab(CAMPAIGNS_TAB, true);
+  }
+
+  async function getPushCampaignRecipients(campaignId) {
+    await ensureManagedTab(RECIPIENTS_TAB, RECIPIENT_HEADERS);
+    const rows = await readTab(RECIPIENTS_TAB, true);
+    return rows.filter(row => row.campaign_id === campaignId);
+  }
+
+  async function createPushCampaign(campaign, recipientIds) {
+    await ensureManagedTab(CAMPAIGNS_TAB, CAMPAIGN_HEADERS);
+    await ensureManagedTab(RECIPIENTS_TAB, RECIPIENT_HEADERS);
+    const campaignValues = CAMPAIGN_HEADERS.map(header => campaign[header] ?? "");
+    await appendRows(CAMPAIGNS_TAB, CAMPAIGN_HEADERS, [campaignValues]);
+    const recipientRows = recipientIds.map(id => [campaign.id, id, "queued", "", "", ""]);
+    await appendRows(RECIPIENTS_TAB, RECIPIENT_HEADERS, recipientRows);
+    return campaign;
+  }
+
+  async function updatePushCampaign(campaignId, patch) {
+    const rows = await getPushCampaigns();
+    const existing = rows.find(row => row.id === campaignId);
+    if (!existing) return null;
+    const updated = { ...existing, ...patch };
+    const lastColumn = columnName(CAMPAIGN_HEADERS.length);
+    const range = encodeURIComponent(CAMPAIGNS_TAB + "!A" + existing._rowNumber + ":" + lastColumn + existing._rowNumber);
+    await sheetsRequest("/values/" + range + "?valueInputOption=RAW", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ values: [CAMPAIGN_HEADERS.map(header => updated[header] ?? "")] })
+    });
+    return updated;
+  }
+
+  async function updatePushCampaignRecipients(campaignId, updates) {
+    if (!updates.length) return;
+    const rows = await getPushCampaignRecipients(campaignId);
+    const byId = new Map(rows.map(row => [row.subscription_id, row]));
+    const data = [];
+    for (const update of updates) {
+      const row = byId.get(update.subscriptionId);
+      if (!row) continue;
+      const range = encodeURIComponent(RECIPIENTS_TAB + "!C" + row._rowNumber + ":F" + row._rowNumber);
+      data.push({
+        range: decodeURIComponent(range),
+        values: [[update.status, update.httpStatus ?? "", update.error ?? "", update.attemptedAt ?? ""]]
+      });
+    }
+    if (!data.length) return;
+    await sheetsRequest("/values:batchUpdate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ valueInputOption: "RAW", data })
+    });
+  }
+
   return {
     async getPublicCatalog() {
       const [products, variants, images, origins, categories] = await Promise.all([
@@ -209,6 +319,11 @@ export function createGoogleSheetsRepository(env) {
     },
     getPushRows,
     savePushSubscription,
-    updatePushStatus
+    updatePushStatus,
+    getPushCampaigns,
+    getPushCampaignRecipients,
+    createPushCampaign,
+    updatePushCampaign,
+    updatePushCampaignRecipients
   };
 }
