@@ -1,0 +1,245 @@
+import { createGoogleSheetsRepository } from "./sheets.js";
+import { buildPushPayload } from "@block65/webcrypto-web-push";
+
+const BATCH_SIZE = 10;
+const MAX_CAMPAIGNS_PER_TICK = 5;
+
+function campaignJson(data, status, origin) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "access-control-allow-origin": origin || "*",
+      "vary": "Origin"
+    }
+  });
+}
+
+function notificationUrl(value, env) {
+  const base = (env.ALLOWED_ORIGIN || "https://7hasan.github.io").split(",")[0].trim();
+  try {
+    const target = new URL(value || "/CoffeeAsl/", base);
+    const allowed = new URL(base);
+    if (target.origin !== allowed.origin || !target.pathname.startsWith("/CoffeeAsl/")) {
+      return base.replace(/\\/$/, "") + "/CoffeeAsl/";
+    }
+    return target.href;
+  } catch {
+    return base.replace(/\\/$/, "") + "/CoffeeAsl/";
+  }
+}
+
+function validCampaignText(value, max) {
+  return typeof value === "string" && value.trim().length > 0 && value.trim().length <= max;
+}
+
+async function processCampaignBatch(campaignId, env, repository) {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) {
+    throw new Error("VAPID settings are incomplete.");
+  }
+
+  const campaigns = await repository.getPushCampaigns();
+  const campaign = campaigns.find(item => item.id === campaignId);
+  if (!campaign || !["queued", "sending"].includes(campaign.status)) return campaign || null;
+
+  const now = new Date().toISOString();
+  if (campaign.scheduled_at && new Date(campaign.scheduled_at).getTime() > Date.now()) return campaign;
+
+  await repository.updatePushCampaign(campaignId, {
+    status: "sending",
+    started_at: campaign.started_at || now,
+    updated_at: now,
+    error: ""
+  });
+
+  const [recipients, subscriptions] = await Promise.all([
+    repository.getPushCampaignRecipients(campaignId),
+    repository.getPushRows()
+  ]);
+  const pending = recipients.filter(item => item.status === "queued").slice(0, BATCH_SIZE);
+  const subscriptionById = new Map(subscriptions.map(item => [item.id, item]));
+
+  const updates = await Promise.all(pending.map(async recipient => {
+    const attemptedAt = new Date().toISOString();
+    const stored = subscriptionById.get(recipient.subscription_id);
+    if (!stored || stored.status !== "active") {
+      return {
+        subscriptionId: recipient.subscription_id,
+        status: "failed",
+        httpStatus: "",
+        error: "الاشتراك غير نشط أو غير موجود.",
+        attemptedAt
+      };
+    }
+
+    try {
+      const subscription = JSON.parse(stored.subscription_json);
+      const payload = await buildPushPayload({
+        data: {
+          title: String(campaign.title).slice(0, 80),
+          body: String(campaign.body).slice(0, 180),
+          url: notificationUrl(campaign.url, env)
+        },
+        options: { ttl: 60, urgency: "normal" }
+      }, subscription, {
+        subject: env.VAPID_SUBJECT,
+        publicKey: env.VAPID_PUBLIC_KEY,
+        privateKey: env.VAPID_PRIVATE_KEY
+      });
+      const response = await fetch(subscription.endpoint, payload);
+      if (response.status === 404 || response.status === 410) {
+        await repository.updatePushStatus(recipient.subscription_id, "expired");
+        return {
+          subscriptionId: recipient.subscription_id,
+          status: "failed",
+          httpStatus: response.status,
+          error: "انتهت صلاحية اشتراك الجهاز.",
+          attemptedAt
+        };
+      }
+      if (!response.ok) {
+        return {
+          subscriptionId: recipient.subscription_id,
+          status: "failed",
+          httpStatus: response.status,
+          error: "رفض مزود الإشعارات الإرسال.",
+          attemptedAt
+        };
+      }
+      return {
+        subscriptionId: recipient.subscription_id,
+        status: "sent",
+        httpStatus: response.status,
+        error: "",
+        attemptedAt
+      };
+    } catch (error) {
+      console.error("Push campaign recipient failed", campaignId, recipient.subscription_id, error);
+      return {
+        subscriptionId: recipient.subscription_id,
+        status: "failed",
+        httpStatus: "",
+        error: "تعذر إرسال الإشعار لهذا الجهاز.",
+        attemptedAt
+      };
+    }
+  }));
+
+  await repository.updatePushCampaignRecipients(campaignId, updates);
+  const refreshed = await repository.getPushCampaignRecipients(campaignId);
+  const sent = refreshed.filter(item => item.status === "sent").length;
+  const failed = refreshed.filter(item => item.status === "failed").length;
+  const processed = sent + failed;
+  const complete = processed >= Number(campaign.total || 0);
+
+  return repository.updatePushCampaign(campaignId, {
+    status: complete ? "completed" : "sending",
+    sent,
+    failed,
+    processed,
+    updated_at: new Date().toISOString(),
+    completed_at: complete ? new Date().toISOString() : "",
+    error: failed ? "بعض الأجهزة لم تستقبل الإشعار؛ راجع سجل الحملة." : ""
+  });
+}
+
+export async function handlePushCampaignAdminRequest(request, env, repository, url, origin) {
+  if (request.method === "GET" && url.pathname === "/v1/push/admin/campaigns") {
+    const campaigns = await repository.getPushCampaigns();
+    campaigns.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    return campaignJson({ ok: true, campaigns }, 200, origin);
+  }
+
+  if (request.method === "POST" && url.pathname === "/v1/push/admin/campaigns") {
+    const body = await request.json();
+    const title = String(body?.title || "").trim();
+    const message = String(body?.body || "").trim();
+    if (!validCampaignText(title, 80) || !validCampaignText(message, 180)) {
+      return campaignJson({ ok: false, error: "أدخل عنوانًا (حتى 80 حرفًا) ونصًا (حتى 180 حرفًا)." }, 400, origin);
+    }
+    if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) {
+      return campaignJson({ ok: false, error: "إعدادات VAPID غير مكتملة على الخادم." }, 503, origin);
+    }
+
+    const requestedTime = body?.scheduledAt ? new Date(body.scheduledAt) : new Date();
+    if (Number.isNaN(requestedTime.getTime())) {
+      return campaignJson({ ok: false, error: "موعد الإرسال غير صالح." }, 400, origin);
+    }
+    if (requestedTime.getTime() > Date.now() + 90 * 24 * 60 * 60 * 1000) {
+      return campaignJson({ ok: false, error: "يمكن جدولة الحملات خلال 90 يومًا فقط." }, 400, origin);
+    }
+
+    const active = (await repository.getPushRows()).filter(item => item.status === "active");
+    if (!active.length) {
+      return campaignJson({ ok: false, error: "لا توجد أجهزة نشطة لاستقبال الحملة." }, 409, origin);
+    }
+
+    const now = new Date().toISOString();
+    const campaign = {
+      id: crypto.randomUUID(),
+      title,
+      body: message,
+      url: notificationUrl(body?.url, env),
+      status: "queued",
+      scheduled_at: requestedTime.toISOString(),
+      created_at: now,
+      updated_at: now,
+      total: active.length,
+      sent: 0,
+      failed: 0,
+      processed: 0,
+      started_at: "",
+      completed_at: "",
+      error: ""
+    };
+    await repository.createPushCampaign(campaign, active.map(item => item.id));
+    return campaignJson({
+      ok: true,
+      campaign,
+      message: requestedTime.getTime() <= Date.now()
+        ? "تم حفظ الحملة وستبدأ عملية الإرسال خلال دقيقة."
+        : "تمت جدولة الحملة بنجاح."
+    }, 201, origin);
+  }
+
+  const cancelMatch = url.pathname.match(/^\\/v1\\/push\\/admin\\/campaigns\\/([a-f0-9-]+)\\/cancel$/i);
+  if (request.method === "POST" && cancelMatch) {
+    const campaignId = cancelMatch[1];
+    const campaign = (await repository.getPushCampaigns()).find(item => item.id === campaignId);
+    if (!campaign) return campaignJson({ ok: false, error: "الحملة غير موجودة." }, 404, origin);
+    if (campaign.status !== "queued") {
+      return campaignJson({ ok: false, error: "لا يمكن إلغاء حملة بدأت عملية إرسالها." }, 409, origin);
+    }
+    const updated = await repository.updatePushCampaign(campaignId, {
+      status: "cancelled",
+      updated_at: new Date().toISOString()
+    });
+    return campaignJson({ ok: true, campaign: updated }, 200, origin);
+  }
+
+  return null;
+}
+
+export async function runDuePushCampaigns(env) {
+  const repository = createCampaignRepository(env);
+  const campaigns = await repository.getPushCampaigns();
+  const now = Date.now();
+  const due = campaigns
+    .filter(item => ["queued", "sending"].includes(item.status) &&
+      (!item.scheduled_at || new Date(item.scheduled_at).getTime() <= now))
+    .sort((a, b) => String(a.scheduled_at).localeCompare(String(b.scheduled_at)))
+    .slice(0, MAX_CAMPAIGNS_PER_TICK);
+
+  for (const campaign of due) {
+    try {
+      await processCampaignBatch(campaign.id, env, repository);
+    } catch (error) {
+      console.error("Push campaign batch failed", campaign.id, error);
+    }
+  }
+}
+
+function createCampaignRepository(env) {
+  return createGoogleSheetsRepository(env);
+}
