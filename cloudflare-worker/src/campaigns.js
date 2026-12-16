@@ -26,7 +26,7 @@ function notificationUrl(value, env) {
     }
     return target.href;
   } catch {
-    return base.replace(/\\/$/, "") + "/CoffeeAsl/";
+    return (base.endsWith("/") ? base.slice(0, -1) : base) + "/CoffeeAsl/";
   }
 }
 
