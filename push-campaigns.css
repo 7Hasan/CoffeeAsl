@@ -1,0 +1,12 @@
+#pushCampaignComposer textarea{width:100%;min-width:0;border:1px solid var(--line);background:#fffdf9;color:var(--text);border-radius:6px;padding:11px;font:inherit;font-size:11px;resize:vertical;line-height:1.8}
+.push-campaign-note{align-self:end;padding:11px 13px;border:1px solid var(--line);border-radius:7px;background:#faf6ef;color:var(--muted);font-size:10px;line-height:1.8}
+#pushCampaignsTable .campaign-title{font-weight:700;min-width:140px}
+#pushCampaignsTable .campaign-sub{display:block;color:var(--muted);font-size:9px;margin-top:4px}
+#pushCampaignsTable .campaign-count{font-variant-numeric:tabular-nums;white-space:nowrap}
+#pushCampaignsTable .campaign-status{display:inline-block;padding:4px 8px;border-radius:20px;background:#f1ece5;font-size:9px;white-space:nowrap}
+#pushCampaignsTable .campaign-status.completed{background:#e8f3eb;color:#27643a}
+#pushCampaignsTable .campaign-status.failed{background:#f8e9e7;color:#9b332b}
+#pushCampaignsTable button{border:1px solid var(--line);background:#fffdf9;border-radius:6px;padding:6px 9px;font:inherit;font-size:9px;cursor:pointer}
+#pushCampaignsTable button:disabled{opacity:.5;cursor:not-allowed}
+#pushCampaignsTable td{vertical-align:middle}
+@media(max-width:700px){#pushCampaignHistory .table-wrap{overflow-x:auto}#pushCampaignsTable{min-width:720px}}
