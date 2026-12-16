@@ -210,11 +210,16 @@ export function createGoogleSheetsRepository(env) {
     const metadata = await sheetsRequest("?fields=sheets.properties");
     const exists = (metadata.sheets || []).some(sheet => sheet.properties?.title === tabName);
     if (!exists) {
-      await sheetsRequest(":batchUpdate", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ requests: [{ addSheet: { properties: { title: tabName } } }] })
-      });
+      try {
+        await sheetsRequest(":batchUpdate", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ requests: [{ addSheet: { properties: { title: tabName } } }] })
+        });
+      } catch (error) {
+        const refreshed = await sheetsRequest("?fields=sheets.properties");
+        if (!(refreshed.sheets || []).some(sheet => sheet.properties?.title === tabName)) throw error;
+      }
     }
     const lastColumn = columnName(headers.length);
     const range = encodeURIComponent(tabName + "!A1:" + lastColumn + "1");
@@ -256,10 +261,10 @@ export function createGoogleSheetsRepository(env) {
   async function createPushCampaign(campaign, recipientIds) {
     await ensureManagedTab(CAMPAIGNS_TAB, CAMPAIGN_HEADERS);
     await ensureManagedTab(RECIPIENTS_TAB, RECIPIENT_HEADERS);
-    const campaignValues = CAMPAIGN_HEADERS.map(header => campaign[header] ?? "");
-    await appendRows(CAMPAIGNS_TAB, CAMPAIGN_HEADERS, [campaignValues]);
     const recipientRows = recipientIds.map(id => [campaign.id, id, "queued", "", "", ""]);
     await appendRows(RECIPIENTS_TAB, RECIPIENT_HEADERS, recipientRows);
+    const campaignValues = CAMPAIGN_HEADERS.map(header => campaign[header] ?? "");
+    await appendRows(CAMPAIGNS_TAB, CAMPAIGN_HEADERS, [campaignValues]);
     return campaign;
   }
 
