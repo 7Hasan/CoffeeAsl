@@ -122,7 +122,13 @@
             <label>رابط فتح الإشعار<input id="pushCampaignUrl" type="url" maxlength="500" value="https://7hasan.github.io/CoffeeAsl/" required></label>
             <label class="editor-wide">نص الإشعار<textarea id="pushCampaignBody" maxlength="180" rows="3" required placeholder="اكتب رسالة قصيرة وواضحة لعملائك…"></textarea></label>
             <label>موعد الإرسال (اختياري)<input id="pushCampaignSchedule" type="datetime-local"></label>
-            <div class="push-campaign-note"><strong>الجمهور:</strong> جميع الأجهزة النشطة المسجلة وقت إنشاء الحملة.</div>
+            <label>الجمهور المستهدف<select id="pushCampaignAudience"><option value="all">جميع الأجهزة النشطة</option><option value="selected">أجهزة محددة فقط</option></select></label>
+            <div class="push-campaign-note" id="pushAudienceNote"><strong>الجمهور:</strong> سيتم إرسال الرسالة إلى جميع الأجهزة النشطة وقت إنشاء الحملة.</div>
+            <div class="editor-wide" id="pushSelectedDevices" hidden>
+              <div class="panel-head"><div><h3>حدد الأجهزة المستلمة</h3><p class="image-help">اختر جهازًا واحدًا أو أكثر. لا يتم اختيار أي جهاز تلقائيًا.</p></div><button class="ghost-btn" id="refreshCampaignDevices" type="button">تحديث قائمة الأجهزة</button></div>
+              <div class="push-device-actions"><button class="text-btn" id="selectAllCampaignDevices" type="button">تحديد الكل</button><button class="text-btn" id="clearCampaignDevices" type="button">إلغاء التحديد</button><span id="selectedCampaignDeviceCount" class="muted">لم يتم اختيار أجهزة</span></div>
+              <div id="pushCampaignDeviceList" class="push-campaign-device-list"><div class="empty">حمّل الأجهزة النشطة أولاً.</div></div>
+            </div>
           </div>
           <div class="editor-actions"><button class="primary-btn" id="pushCampaignSubmit" type="submit">إنشاء وإرسال الحملة</button><button class="ghost-btn" id="refreshPushCampaigns" type="button">تحديث سجل الحملات</button></div>
         </form>
