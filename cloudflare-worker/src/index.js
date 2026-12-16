@@ -1,5 +1,6 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { createGoogleSheetsRepository } from "./sheets.js";
+import { handlePushCampaignAdminRequest, runDuePushCampaigns } from "./campaigns.js";
 
 const json = (data, status = 200, origin = "*", cacheControl = "no-store") => new Response(JSON.stringify(data), {
   status,
@@ -135,6 +136,11 @@ export default {
         return json({ ok: false, error: "غير مصرح بالوصول إلى إدارة الإشعارات." }, 401, origin || "*");
       }
 
+      const campaignResponse = await handlePushCampaignAdminRequest(
+        request, env, repository(), url, origin
+      );
+      if (campaignResponse) return campaignResponse;
+
       if (request.method === "GET" && url.pathname === "/v1/push/admin/subscriptions") {
         try {
           const rows = await repository().getPushRows();
@@ -202,5 +208,11 @@ export default {
     }
 
     return json({ ok: false, error: "Not found." }, 404, origin || "*");
+  },
+
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runDuePushCampaigns(env).catch(error => {
+      console.error("Scheduled push campaign runner failed", error);
+    }));
   }
 };

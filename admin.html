@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#43260F"><link rel="icon" href="./asl-icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./admin.css"><title>إدارة أصل | ASL Coffee</title>
+<link rel="stylesheet" href="./admin.css"><link rel="stylesheet" href="./push-campaigns.css"><title>إدارة أصل | ASL Coffee</title>
 </head>
 <body>
 <div class="admin-shell">
@@ -114,11 +114,35 @@
         <div class="editor-actions"><button class="primary-btn" id="sendPushTest" type="button">إرسال إشعار تجريبي للجهاز المحدد</button></div>
         <div id="pushAdminStatus" class="image-status" role="status" aria-live="polite"></div>
       </div>
+      <div class="panel" id="pushCampaignComposer">
+        <div class="panel-head"><div><span class="eyebrow">CAMPAIGN CENTER</span><h3>إنشاء حملة إشعارات</h3><p class="image-help">تُرسل الحملة إلى الأجهزة النشطة وقت إنشائها. الإرسال الفوري يبدأ خلال دقيقة، ويمكنك أيضًا تحديد موعد لاحق.</p></div></div>
+        <form id="pushCampaignForm">
+          <div class="admin-editor-grid">
+            <label>عنوان الإشعار<input id="pushCampaignTitle" maxlength="80" required placeholder="مثال: وصلت محاصيل جديدة ☕"></label>
+            <label>رابط فتح الإشعار<input id="pushCampaignUrl" type="url" maxlength="500" value="https://7hasan.github.io/CoffeeAsl/" required></label>
+            <label class="editor-wide">نص الإشعار<textarea id="pushCampaignBody" maxlength="180" rows="3" required placeholder="اكتب رسالة قصيرة وواضحة لعملائك…"></textarea></label>
+            <label>موعد الإرسال (اختياري)<input id="pushCampaignSchedule" type="datetime-local"></label>
+            <label>الجمهور المستهدف<select id="pushCampaignAudience"><option value="all">جميع الأجهزة النشطة</option><option value="selected">أجهزة محددة فقط</option></select></label>
+            <div class="push-campaign-note" id="pushAudienceNote"><strong>الجمهور:</strong> سيتم إرسال الرسالة إلى جميع الأجهزة النشطة وقت إنشاء الحملة.</div>
+            <div class="editor-wide" id="pushSelectedDevices" hidden>
+              <div class="panel-head"><div><h3>حدد الأجهزة المستلمة</h3><p class="image-help">اختر جهازًا واحدًا أو أكثر. لا يتم اختيار أي جهاز تلقائيًا.</p></div><button class="ghost-btn" id="refreshCampaignDevices" type="button">تحديث قائمة الأجهزة</button></div>
+              <div class="push-device-actions"><button class="text-btn" id="selectAllCampaignDevices" type="button">تحديد الكل</button><button class="text-btn" id="clearCampaignDevices" type="button">إلغاء التحديد</button><span id="selectedCampaignDeviceCount" class="muted">لم يتم اختيار أجهزة</span></div>
+              <div id="pushCampaignDeviceList" class="push-campaign-device-list"><div class="empty">حمّل الأجهزة النشطة أولاً.</div></div>
+            </div>
+          </div>
+          <div class="editor-actions"><button class="primary-btn" id="pushCampaignSubmit" type="submit">إنشاء وإرسال الحملة</button><button class="ghost-btn" id="refreshPushCampaigns" type="button">تحديث سجل الحملات</button></div>
+        </form>
+        <div id="pushCampaignStatus" class="image-status" role="status" aria-live="polite"></div>
+      </div>
+      <div class="panel" id="pushCampaignHistory">
+        <div class="panel-head"><div><span class="eyebrow">CAMPAIGN HISTORY</span><h3>سجل الحملات</h3></div></div>
+        <div class="table-wrap"><table><thead><tr><th>الحملة</th><th>الموعد</th><th>الأجهزة</th><th>تم الإرسال</th><th>فشل</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="pushCampaignsTable"><tr><td colspan="7" class="empty">أدخل رمز الإدارة لعرض الحملات.</td></tr></tbody></table></div>
+      </div>
       <div class="panel"><div class="panel-head"><h3>الأجهزة المسجلة</h3></div><div class="table-wrap"><table><thead><tr><th>معرّف الاشتراك</th><th>الحالة</th><th>تاريخ التسجيل</th><th>آخر تحديث</th></tr></thead><tbody id="pushSubscriptionsTable"><tr><td colspan="4" class="empty">أدخل رمز الإدارة لعرض الأجهزة.</td></tr></tbody></table></div></div>
     </section>
     <footer>ASL COFFEE · لوحة الإدارة · تقارير الطلبات الفعلية</footer>
   </main>
 </div>
 <div class="preview-gate" id="previewGate"><div class="gate-card"><img src="./ASL_logo.png" alt="أصل"><span class="eyebrow">PRIVATE WORKSPACE</span><h1>لوحة إدارة أصل</h1><p>أدخل كلمة مرور الإدارة للوصول إلى المنتجات والطلبات وبقية أدوات التحكم.</p><form id="imageLoginForm" class="image-login-form"><label for="imageAdminPassword">كلمة مرور الإدارة</label><input id="imageAdminPassword" type="password" autocomplete="current-password" required minlength="12" placeholder="أدخل كلمة المرور"><button class="primary-btn" type="submit">دخول آمن إلى لوحة الإدارة</button></form><p class="image-help">تتم المصادقة والتحقق من الجلسة على Apps Script. لا تُحفظ كلمة المرور في ملفات الموقع.</p><div id="imageLoginStatus" class="image-status" role="status" aria-live="polite"></div><a href="./index.html">العودة إلى واجهة المتجر</a></div></div>
-<script src="./admin.js"></script>
+<script src="./admin.js"></script><script src="./push-campaigns.js"></script>
 </body></html>
